@@ -23,6 +23,7 @@ Record **only your own phone**, on the team's hotspot.
 | Mobile data | Settings > Cellular > Cellular Data | **Off** while recording. Otherwise the iPhone quietly sends some traffic over mobile data and we never see it |
 | Automatic app updates | Settings > App Store > App Updates | Off. An update downloading during a session gets labeled as that app |
 | Apps | App Store | Update every app you will record **before** you start |
+| Hotspot network options | Settings > Wi-Fi > (i) next to the laptop's hotspot | **Low Data Mode** off, **Limit IP Address Tracking** off |
 
 ### On the laptop (every time)
 
@@ -35,7 +36,7 @@ Record **only your own phone**, on the team's hotspot.
    It must say `Disconnected`. If not, run `warp-cli disconnect`.
 
 2. **Mobile hotspot on:** Settings > Network & internet > Mobile hotspot. "Share my internet connection from" should be the laptop's normal connection (Wi-Fi or Ethernet). Turn **Power saving** off.
-3. **Phone joined to the hotspot.** On that same page the phone appears under connected devices with an IP address like `192.168.137.21`. Write it down; it is your `--phone-ip`.
+3. **Phone joined to the hotspot.** On that same page the phone appears under connected devices with an IP address like `192.168.137.21`. Write it down; it is your `--phone-ip`. It can change when the phone reconnects, so check it again each time.
 4. **Hotspot interface name:**
 
    ```
@@ -77,6 +78,14 @@ python capture/capture.py --iface "Local Area Connection* 12" --label youtube --
 ```
 
 Record **one phone at a time**. Two phones on one laptop hotspot share its bandwidth and slow each other down.
+
+## During the session
+
+- **Only the one app.** No switching to other apps, no answering calls, no checking notifications. A forgotten app in the background (we once had LinkedIn open) also counts: close everything first.
+- **Keep the phone near the laptop**, and do not let it lock during app sessions (except `idle`).
+- **Do not use the laptop for downloads or video** while recording; it shares the same connection.
+- **Interrupted?** If you got a call, opened another app, or stopped the script early with Ctrl+C, delete the session (see below) and record it again. The script logs a row even when stopped early.
+- **Every few sessions,** check fast.com on the phone again (not while recording). If it dropped to 1–2 Mbit/s, restart the hotspot.
 
 ## Conditions
 
