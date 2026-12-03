@@ -106,7 +106,7 @@ The script prints `Saved X MB in 601 s`. Rough sizes for 10 minutes in `plain` (
 | App | Expected |
 |---|---|
 | YouTube | 120–360 MB |
-| TikTok | 80–240 MB |
+| TikTok | 80–400 MB |
 | Instagram | 100–240 MB |
 | WhatsApp | 20–80 MB (more if you send videos) |
 | Clash Royale | 2–6 MB |
