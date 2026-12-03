@@ -1,5 +1,7 @@
 # Capture setup (Windows laptop)
 
+Recording sessions with an iPhone? Read [RECORDING_GUIDE.md](RECORDING_GUIDE.md): phone settings, names to use, what to do in each app, and how to share your data.
+
 The laptop must be the hotspot. A phone's own hotspot does not work: the phone's traffic would never pass through the laptop, so there would be nothing to capture.
 
 ```
@@ -31,7 +33,7 @@ Phone ──Wi-Fi──> Laptop (Mobile hotspot) ──Wi-Fi or Ethernet──> 
    python capture/capture.py --iface "Local Area Connection* 10" --label youtube --device doruk-iphone --phone-ip 192.168.137.23 --minutes 5
    ```
 
-Several phones can be recorded at the same time, one terminal per phone, each with its own `--phone-ip`, `--device` and `--label`.
+Record one phone at a time: phones on the same laptop hotspot share its bandwidth and slow each other down.
 
 Labels: `youtube`, `tiktok`, `instagram`, `netflix`, `gaming`, `messaging`, `videocall`, `idle` (phone connected, screen off).
 
