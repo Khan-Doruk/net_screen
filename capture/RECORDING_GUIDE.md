@@ -136,7 +136,10 @@ Record the same app on different days or times if you can; it gives the model mo
 
 ## Sharing your data
 
-1. **Recordings:** upload the `.pcapng` files from `data/raw/` to the shared Drive folder **NetScreen data / raw**. Ask Asmar for access if you do not have it. They are too large for GitHub.
+1. **Recordings, on your own Google Drive.** Do not put them on GitHub: a 10-minute recording is 100–360 MB, GitHub refuses files over 100 MB, and `.gitignore` keeps `.pcapng` files out on purpose.
+   1. In your own Google Drive, make a folder named `NetScreen data <firstname>`, for example `NetScreen data yusuf`.
+   2. Upload all your `.pcapng` files from `data/raw/` into it, plus your `data/labels_<firstname>.csv`.
+   3. Share the folder with Asmar (Share > add her e-mail > Viewer is enough) and send her the link. She collects everything in the team's dataset folder.
 2. **Labels:** commit your label file:
 
    ```
@@ -155,5 +158,4 @@ Record the same app on different days or times if you can; it gives the model mo
    git push
    ```
 
-   Also drop a copy into the Drive folder, next to the other `labels_*.csv` files.
 3. Post in the team chat what you recorded: how many sessions, which conditions, anything unusual.
