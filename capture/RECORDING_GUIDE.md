@@ -2,15 +2,15 @@
 
 How to add your own sessions to the NetScreen dataset. Read it once before your first recording; it takes about 10 minutes, and following it is what keeps everyone's data comparable.
 
-A session is **one phone, one app, 5 minutes**, recorded on a Windows laptop that runs a Wi-Fi hotspot. The phone joins that hotspot, so all its traffic passes through the laptop, where `tshark` records it. We keep only the size, direction and timing of each packet; the content is encrypted and never read.
+A session is **one phone, one app, at least 10 minutes**, recorded on a Windows laptop that runs a Wi-Fi hotspot. The phone joins that hotspot, so all its traffic passes through the laptop, where `tshark` records it. We keep only the size, direction and timing of each packet; the content is encrypted and never read.
 
 Record **only your own phone**, on the team's hotspot.
 
 ## What you need
 
-- **Your iPhone**, with these apps installed and logged in: YouTube, TikTok, Instagram, WhatsApp, Clash Royale. Netflix too, if you have an account.
+- **Your iPhone**, with these apps installed and logged in: YouTube, TikTok, Instagram, WhatsApp, Clash Royale. These are exactly the apps already in the dataset; record these six labels and no others.
 - **A Windows laptop that is already set up.** The easiest option is a teammate's laptop that has already recorded sessions: bring your phone and record on it. To set up your own laptop, follow [README.md](README.md) (Wireshark with Npcap, then `pip install -r requirements.txt`). Macs have not been tested.
-- **About 1.5 hours** for one full round (see [How many sessions](#how-many-sessions)).
+- **About 3 hours** for one full round, spread over a few days if you like (see [How many sessions](#how-many-sessions)).
 
 ## Before the first session
 
@@ -51,31 +51,29 @@ Record **only your own phone**, on the team's hotspot.
 |---|---|
 | `--device` | Your first name and phone, lowercase, for example `yusuf-iphone`. **Always the same.** |
 | `--labels-csv` | Your own label file, `data/labels_<firstname>.csv`, for example `data/labels_yusuf.csv`. Never write into someone else's. |
-| `--minutes` | `5` |
+| `--minutes` | `10` or more (longer is better) |
 | `--label` | One of the labels below, spelled exactly |
 | `--condition` | `plain`, `doh` or `vpn` (see [Conditions](#conditions)) |
 
 ## What to do in each app
 
-Close every app on the phone (swipe them all away) before each session. Start the command first. When it prints `Open the app now`, open the app and use it for the full 5 minutes.
+Close every app on the phone (swipe them all away) before each session. Start the command first. When it prints `Open the app now`, open the app and use it until the script stops.
 
-| `--label` | What to do for 5 minutes | `--notes` |
+| `--label` | What to do for the whole session | `--notes` |
 |---|---|---|
 | `youtube` | Mostly watch videos; now and then search or pick the next one | `videos + browsing` |
 | `tiktok` | Scroll the For You feed and watch | `for you feed` |
-| `instagram` | Mix the feed (~2 min), Reels (~2 min) and stories (~1 min). No DMs, no posting | `feed + reels` |
+| `instagram` | Mix the feed, Reels and stories (roughly 40 / 40 / 20 % of the time). No DMs, no posting | `feed + reels` |
 | `messaging` | WhatsApp: text with someone, send 2–3 photos and a voice message, maybe one short video. No calls | `whatsapp` |
 | `gaming` | **Clash Royale**, the game everyone uses. Be in battles as much as possible; idling in the menu sends almost nothing | `clash royale` |
 | `idle` | Lock the phone and do not touch it. Notifications are fine; do not open them | `screen off` |
-| `netflix` | Watch a series or film (only if you have an account) | `series` |
-| `videocall` | A WhatsApp video call with someone, camera on. Start the recording first, then the call | `whatsapp video` |
 
 ## The command
 
 Change only `--label`, `--notes` and `--condition` between sessions:
 
 ```
-python capture/capture.py --iface "Local Area Connection* 12" --label youtube --condition plain --device yusuf-iphone --phone-ip 192.168.137.21 --minutes 5 --notes "videos + browsing" --labels-csv data/labels_yusuf.csv
+python capture/capture.py --iface "Local Area Connection* 12" --label youtube --condition plain --device yusuf-iphone --phone-ip 192.168.137.21 --minutes 10 --notes "videos + browsing" --labels-csv data/labels_yusuf.csv
 ```
 
 Record **one phone at a time**. Two phones on one laptop hotspot share its bandwidth and slow each other down.
@@ -94,16 +92,16 @@ Before a `doh` or `vpn` session, check fast.com again: the speed should still be
 
 ## Is the session good?
 
-The script prints `Saved X MB in 301 s`. Rough sizes for 5 minutes in `plain`:
+The script prints `Saved X MB in 601 s`. Rough sizes for 10 minutes in `plain` (scale up for longer sessions):
 
 | App | Expected |
 |---|---|
-| YouTube | 60–180 MB |
-| TikTok | 40–120 MB |
-| Instagram | 50–120 MB |
-| WhatsApp | 10–40 MB (more if you send videos) |
-| Clash Royale | 1–3 MB |
-| Idle | 0.2–0.6 MB |
+| YouTube | 120–360 MB |
+| TikTok | 80–240 MB |
+| Instagram | 100–240 MB |
+| WhatsApp | 20–80 MB (more if you send videos) |
+| Clash Royale | 2–6 MB |
+| Idle | 0.4–1.2 MB |
 
 Far below the range usually means something went wrong: you were in the game menu instead of a battle, the phone was on mobile data, or another app was downloading. Delete the session and record it again:
 
@@ -115,13 +113,15 @@ This removes the **last** session only (its file and its row). Check that the na
 
 ## How many sessions
 
-One round per new iPhone (6 apps; Netflix and video call if you can):
+One round per new iPhone, the same 6 apps as the rest of the dataset: `youtube`, `tiktok`, `instagram`, `messaging`, `gaming`, `idle`.
 
-| Condition | Sessions per app | Sessions | Time |
+| Condition | Sessions per app | Sessions | Time at 10 min each |
 |---|---|---|---|
-| `plain` | 2 | 12 | 1 h |
-| `doh` | 1 | 6 | 30 min |
-| `vpn` | 1 | 6 | 30 min |
+| `plain` | 2 | 12 | 2 h |
+| `doh` | 1 | 6 | 1 h |
+| `vpn` | 1 | 6 | 1 h |
+
+Sessions longer than 10 minutes are welcome; the time scales up accordingly.
 
 Record the same app on different days or times if you can; it gives the model more variety.
 
