@@ -7,3 +7,9 @@ messaging__plain__esmer-iphone__20261110-063438.pcapng,messaging,plain,esmer-iph
 idle__plain__esmer-iphone__20261110-064246.pcapng,idle,plain,esmer-iphone,192.168.137.21,,2026-11-10T06:42:46+00:00,301,screen off
 youtube__plain__esmer-iphone__20261110-065203.pcapng,youtube,plain,esmer-iphone,192.168.137.21,,2026-11-10T06:52:03+00:00,301,videos + browsing
 tiktok__plain__esmer-iphone__20261110-065747.pcapng,tiktok,plain,esmer-iphone,192.168.137.21,,2026-11-10T06:57:47+00:00,301,for you feed
+youtube__plain__esmer-iphone13__20261203-053246.pcapng,youtube,plain,esmer-iphone13,192.168.137.253,,2026-12-03T05:32:46+00:00,601,videos + browsing
+tiktok__plain__esmer-iphone13__20261203-054525.pcapng,tiktok,plain,esmer-iphone13,192.168.137.253,,2026-12-03T05:45:25+00:00,601,for you feed
+gaming__plain__esmer-iphone13__20261206-075217.pcapng,gaming,plain,esmer-iphone13,192.168.137.253,,2026-12-06T07:52:17+00:00,604,clash royale
+instagram__plain__esmer-iphone13__20261206-080420.pcapng,instagram,plain,esmer-iphone13,192.168.137.253,,2026-12-06T08:04:20+00:00,602,feed + reels
+idle__plain__esmer-iphone13__20261206-081521.pcapng,idle,plain,esmer-iphone13,192.168.137.253,,2026-12-06T08:15:21+00:00,602,screen off
+youtube__doh__esmer-iphone13__20261206-083712.pcapng,youtube,doh,esmer-iphone13,192.168.137.253,,2026-12-06T08:37:12+00:00,604,videos + browsing
