@@ -257,6 +257,7 @@ def build_windows(raw_dir, cache_dir, exclude):
 
 def feature_columns(df):
     skip = {"session", "label", "condition", "device", "window_start", "phone_ip", "pred_dns", "pred_sni", "pred_ml", "bytes_down", "bytes_up"}
+    skip |= {c for c in df.columns if c.startswith(("pred_ml", "conf_ml"))}
     return [c for c in df.columns if c not in skip and pd.api.types.is_numeric_dtype(df[c])]
 
 
@@ -273,26 +274,27 @@ def fit_predict(train, test, cols, kind):
     classes = sorted(train["label"].unique())
     y = train["label"].map({c: i for i, c in enumerate(classes)})
     model.fit(train[cols].fillna(0), y)
-    pred = model.predict(test[cols].fillna(0))
-    return np.array(classes)[np.asarray(pred).astype(int)], model
+    proba = model.predict_proba(test[cols].fillna(0))
+    return np.array(classes)[proba.argmax(axis=1)], model, proba.max(axis=1)
 
 
 def grouped_predictions(df, cols, kind, train_filter=None, folds=5):
-    """Out-of-fold predictions; sessions never appear in both training and test.
+    """Out-of-fold predictions and their confidence; sessions never appear in both training and test.
 
     The folds are stratified by app, so each app's sessions are spread across folds
     instead of all landing in one test fold (which would leave that app out of training).
     """
     from sklearn.model_selection import StratifiedGroupKFold
     pred = pd.Series(index=df.index, dtype=object)
+    conf = pd.Series(index=df.index, dtype=float)
     sessions = df["session"].unique()
     cv = StratifiedGroupKFold(n_splits=min(folds, len(sessions)), shuffle=True, random_state=0)
     for tr, te in cv.split(df, df["label"], groups=df["session"]):
         train = df.iloc[tr]
         if train_filter is not None:
             train = train[train_filter(train)]
-        pred.iloc[te], _ = fit_predict(train, df.iloc[te], cols, kind)
-    return pred
+        pred.iloc[te], _, conf.iloc[te] = fit_predict(train, df.iloc[te], cols, kind)
+    return pred, conf.round(3)
 
 
 def scores(y, p):
@@ -326,9 +328,9 @@ def evaluate(df, out, kind):
     df = df.copy()
     # A: model trained on plain sessions only (what a deployed system would have)
     plain_only = lambda t: t["condition"] == "plain"
-    df["pred_ml_plain"] = grouped_predictions(df, cols, kind, train_filter=plain_only)
+    df["pred_ml_plain"], df["conf_ml_plain"] = grouped_predictions(df, cols, kind, train_filter=plain_only)
     # B: model trained on every condition
-    df["pred_ml_all"] = grouped_predictions(df, cols, kind)
+    df["pred_ml_all"], df["conf_ml_all"] = grouped_predictions(df, cols, kind)
     rows = []
     for cond in CONDITIONS:
         part = df[df["condition"] == cond]
@@ -347,7 +349,7 @@ def evaluate(df, out, kind):
         tr, te = plain[plain["device"] != dev], plain[plain["device"] == dev]
         if tr["label"].nunique() < 2 or te.empty:
             continue
-        p, _ = fit_predict(tr, te, cols, kind)
+        p, _, _ = fit_predict(tr, te, cols, kind)
         acc, f1 = scores(te["label"], p)
         cross.append({"test_phone": dev, "windows": len(te), "accuracy": round(acc, 3), "macro_f1": round(f1, 3)})
     cross = pd.DataFrame(cross)
@@ -359,7 +361,7 @@ def evaluate(df, out, kind):
             continue
         plot_confusion(part["label"], part["pred_ml_all"], f"ML ({kind.upper()}), {cond}", out / f"cm_ml_{cond}.png")
         plot_confusion(part["label"], part["pred_sni"], f"SNI, {cond}", out / f"cm_sni_{cond}.png")
-    _, model = fit_predict(df, df.head(1), cols, kind)
+    _, model, _ = fit_predict(df, df.head(1), cols, kind)
     imp = pd.Series(getattr(model, "feature_importances_", np.zeros(len(cols))), index=cols).sort_values(ascending=False)
     imp.to_csv(out / "feature_importance.csv")
     import matplotlib.pyplot as plt
