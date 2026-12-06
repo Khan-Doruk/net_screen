@@ -1,0 +1,14 @@
+file,label,condition,device,phone_ip,phone_mac,start_utc,duration_s,notes
+youtube__plain__yusuf-iphone__20261205-025758.pcapng,youtube,plain,yusuf-iphone,192.168.137.199,,2026-12-05T02:57:58+00:00,601,videos + browsing
+tiktok__plain__yusuf-iphone__20261205-030923.pcapng,tiktok,plain,yusuf-iphone,192.168.137.199,,2026-12-05T03:09:23+00:00,601,for you feed
+instagram__plain__yusuf-iphone__20261205-032013.pcapng,instagram,plain,yusuf-iphone,192.168.137.199,,2026-12-05T03:20:13+00:00,601,feed + reels
+gaming__plain__yusuf-iphone__20261205-034317.pcapng,gaming,plain,yusuf-iphone,192.168.137.199,,2026-12-05T03:43:17+00:00,601,clash royale
+idle__plain__yusuf-iphone__20261205-040917.pcapng,idle,plain,yusuf-iphone,192.168.137.199,,2026-12-05T04:09:17+00:00,601,screen off
+youtube__doh__yusuf-iphone__20261205-042758.pcapng,youtube,doh,yusuf-iphone,192.168.137.199,,2026-12-05T04:27:58+00:00,601,videos + browsing
+tiktok__doh__yusuf-iphone__20261205-044250.pcapng,tiktok,doh,yusuf-iphone,192.168.137.199,,2026-12-05T04:42:50+00:00,601,for you feed
+instagram__doh__yusuf-iphone__20261205-195430.pcapng,instagram,doh,yusuf-iphone,192.168.137.199,,2026-12-05T19:54:30+00:00,604,feed + reels
+gaming__doh__yusuf-iphone__20261205-200633.pcapng,gaming,doh,yusuf-iphone,192.168.137.199,,2026-12-05T20:06:33+00:00,601,clash royale
+idle__doh__yusuf-iphone__20261205-201804.pcapng,idle,doh,yusuf-iphone,192.168.137.199,,2026-12-05T20:18:04+00:00,601,screen off
+youtube__vpn__yusuf-iphone__20261205-203245.pcapng,youtube,vpn,yusuf-iphone,192.168.137.199,,2026-12-05T20:32:45+00:00,601,videos + browsing
+tiktok__vpn__yusuf-iphone__20261205-204406.pcapng,tiktok,vpn,yusuf-iphone,192.168.137.199,,2026-12-05T20:44:06+00:00,601,for you feed
+instagram__vpn__yusuf-iphone__20261205-205535.pcapng,instagram,vpn,yusuf-iphone,192.168.137.199,,2026-12-05T20:55:35+00:00,601,feed + reels
