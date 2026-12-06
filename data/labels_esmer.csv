@@ -15,3 +15,8 @@ idle__plain__esmer-iphone13__20261206-081521.pcapng,idle,plain,esmer-iphone13,19
 youtube__doh__esmer-iphone13__20261206-083712.pcapng,youtube,doh,esmer-iphone13,192.168.137.253,,2026-12-06T08:37:12+00:00,604,videos + browsing
 tiktok__doh__esmer-iphone13__20261206-085220.pcapng,tiktok,doh,esmer-iphone13,192.168.137.253,,2026-12-06T08:52:20+00:00,601,for you feed
 instagram__doh__esmer-iphone13__20261206-090449.pcapng,instagram,doh,esmer-iphone13,192.168.137.253,,2026-12-06T09:04:49+00:00,601,feed + reels
+idle__doh__esmer-iphone13__20261206-091857.pcapng,idle,doh,esmer-iphone13,192.168.137.253,,2026-12-06T09:18:57+00:00,602,screen off
+youtube__vpn__esmer-iphone13__20261206-093052.pcapng,youtube,vpn,esmer-iphone13,192.168.137.253,,2026-12-06T09:30:52+00:00,601,videos + browsing
+tiktok__vpn__esmer-iphone13__20261206-094740.pcapng,tiktok,vpn,esmer-iphone13,192.168.137.253,,2026-12-06T09:47:40+00:00,601,for you feed
+instagram__vpn__esmer-iphone13__20261206-100103.pcapng,instagram,vpn,esmer-iphone13,192.168.137.253,,2026-12-06T10:01:03+00:00,601,feed + reels
+idle__vpn__esmer-iphone13__20261206-101152.pcapng,idle,vpn,esmer-iphone13,192.168.137.253,,2026-12-06T10:11:52+00:00,601,screen off
