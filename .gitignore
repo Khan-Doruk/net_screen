@@ -15,6 +15,9 @@ data/raw/
 !data/labels.csv
 !data/labels_*.csv
 
+# Model output (tables, pictures, cache), written by models/netscreen.py
+results/
+
 # Trained models
 *.pkl
 *.joblib
