@@ -14,6 +14,10 @@ ML is scored two ways: trained on `plain` sessions only (what a deployed system 
 
 ## Run in Colab
 
+Easiest: open [netscreen_colab.ipynb](https://colab.research.google.com/github/Khan-Doruk/net_screen/blob/main/models/netscreen_colab.ipynb) in Colab and choose Runtime > Run all. It runs the same steps as below and shows the tables and pictures.
+
+By hand:
+
 ```python
 from google.colab import drive
 drive.mount('/content/drive')
