@@ -27,8 +27,11 @@ import socket
 import sys
 from pathlib import Path
 
+import matplotlib
 import numpy as np
 import pandas as pd
+
+matplotlib.use("Agg")  # write pictures to files only; the default Tk backend crashes on Windows when worker threads free its objects
 
 try:
     import dpkt
