@@ -1,0 +1,11 @@
+# Captures left out of the results, one file name per line. Text after # is a comment.
+
+# Recorded while Cloudflare WARP was running on the laptop and the hotspot was capped at 1-2 Mbit/s;
+# both were recorded again under normal conditions.
+youtube__plain__esmer-iphone__20261110-053447.pcapng
+tiktok__plain__esmer-iphone__20261110-054223.pcapng
+
+# Unusually large for their app (a background download is likely). Uncomment to leave them out.
+# gaming__plain__semih-iphone__20261205-090829.pcapng
+# gaming__doh__semih-iphone__20261205-185144.pcapng
+# idle__doh__semih-iphone__20261205-191831.pcapng

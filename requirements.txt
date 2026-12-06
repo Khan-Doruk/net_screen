@@ -2,6 +2,7 @@
 pyshark
 scapy
 nfstream
+dpkt
 
 # data and ML
 numpy
