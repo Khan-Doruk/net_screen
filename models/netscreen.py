@@ -278,12 +278,16 @@ def fit_predict(train, test, cols, kind):
 
 
 def grouped_predictions(df, cols, kind, train_filter=None, folds=5):
-    """Out-of-fold predictions; sessions never appear in both training and test."""
-    from sklearn.model_selection import GroupKFold
+    """Out-of-fold predictions; sessions never appear in both training and test.
+
+    The folds are stratified by app, so each app's sessions are spread across folds
+    instead of all landing in one test fold (which would leave that app out of training).
+    """
+    from sklearn.model_selection import StratifiedGroupKFold
     pred = pd.Series(index=df.index, dtype=object)
     sessions = df["session"].unique()
-    gkf = GroupKFold(n_splits=min(folds, len(sessions)))
-    for tr, te in gkf.split(df, groups=df["session"]):
+    cv = StratifiedGroupKFold(n_splits=min(folds, len(sessions)), shuffle=True, random_state=0)
+    for tr, te in cv.split(df, df["label"], groups=df["session"]):
         train = df.iloc[tr]
         if train_filter is not None:
             train = train[train_filter(train)]
