@@ -10,3 +10,10 @@ youtube__plain__doruk-samsung__20261110-062219.pcapng,youtube,plain,doruk-samsun
 messaging__plain__doruk-samsung__20261110-063656.pcapng,messaging,plain,doruk-samsung,192.168.137.106,,2026-11-10T06:36:56+00:00,301,
 idle__plain__doruk-samsung__20261110-070423.pcapng,idle,plain,doruk-samsung,192.168.137.106,,2026-11-10T07:04:23+00:00,300,
 gaming__plain__doruk-samsung__20261110-071009.pcapng,gaming,plain,doruk-samsung,192.168.137.106,,2026-11-10T07:10:09+00:00,301,clash royale
+youtube__doh__doruk-samsung__20261206-214533.pcapng,youtube,doh,doruk-samsung,192.168.137.204,,2026-12-06T21:45:33+00:00,601,"videos + browsing, private dns"
+tiktok__doh__doruk-samsung__20261206-215623.pcapng,tiktok,doh,doruk-samsung,192.168.137.204,,2026-12-06T21:56:23+00:00,601,"for you feed, private dns"
+instagram__doh__doruk-samsung__20261206-221018.pcapng,instagram,doh,doruk-samsung,192.168.137.204,,2026-12-06T22:10:18+00:00,601,"feed + reels, private dns"
+gaming__doh__doruk-samsung__20261206-223642.pcapng,gaming,doh,doruk-samsung,192.168.137.204,,2026-12-06T22:36:42+00:00,601,"clash royale, private dns"
+gaming__doh__doruk-samsung__20261206-225157.pcapng,gaming,doh,doruk-samsung,192.168.137.204,,2026-12-06T22:51:57+00:00,602,"clash royale, private dns"
+idle__doh__doruk-samsung__20261207-003202.pcapng,idle,doh,doruk-samsung,192.168.137.204,,2026-12-07T00:32:02+00:00,601,"screen off, private dns"
+messaging__doh__doruk-samsung__20261207-004404.pcapng,messaging,doh,doruk-samsung,192.168.137.204,,2026-12-07T00:44:04+00:00,601,"whatsapp, private dns"
