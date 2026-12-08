@@ -69,8 +69,19 @@ class App:
                 raise PcapError("No hotspot found. Turn on Mobile hotspot (Settings > Network & internet) and try again.")
             iface, label = hotspot["name"], hotspot["description"] or hotspot["name"]
         else:
-            label = iface
+            label = self._describe(iface)
         self._start(LiveSource(self.engine, iface, label=label))
+
+    @staticmethod
+    def _describe(iface):
+        """'Microsoft Wi-Fi Direct Virtual Adapter #2' instead of \\Device\\NPF_{...}."""
+        try:
+            for dev in list_interfaces():
+                if dev["name"] == iface:
+                    return dev["description"] or iface
+        except PcapError:
+            pass
+        return iface
 
     def start_replay(self, path, speed=1.0):
         allowed = {r["path"] for r in self.replays()}
