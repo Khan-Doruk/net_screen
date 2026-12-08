@@ -45,4 +45,27 @@ The first run reads every capture and takes a while; per-capture results are cac
 | `feature_importance.png` | The features the model relies on most |
 | `windows.csv`, `windows_with_predictions.csv` | One row per window, for further analysis |
 
+## Data quality check
+
+Run this before training to catch bad captures. It only reads the captures, and never changes, moves or deletes them or `data/exclude.txt`.
+
+```
+python models/dq_session.py --raw data/raw --out results
+python models/dq_report.py --out results
+```
+
+`dq_session.py` stores per-capture facts in `results/dq_cache`, so a second run only reads new captures. `dq_report.py` writes:
+- `data_quality.csv`: one row per capture, with duration, MB per 10 minutes, windows, share of quiet windows, phone address, DNS/DoT/SNI counts, top domains and flags
+- `data_quality.md`: the flagged captures and the sessions per app, condition and phone
+
+A capture is flagged if:
+- it is shorter than 8 minutes;
+- its MB per 10 minutes is far outside its app's range (below half the minimum or above twice the maximum);
+- its domains point to another app;
+- a plain session has no plain DNS;
+- a vpn session still shows the app in plain DNS or SNI;
+- it duplicates another file.
+
+In Colab, use the same Drive paths as for `netscreen.py` above.
+
 Two simplifications to mention in the report: DNS and SNI call a quiet window (under 20 KB in 10 s) `idle`, since names alone cannot detect an idle phone; and each session's DNS and SNI names are collected over the whole session before labeling its windows.
