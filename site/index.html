@@ -111,6 +111,8 @@ nav .links a:hover{color:var(--g)}
 #tree .lf text{fill:var(--mute);font:700 14px "JetBrains Mono",monospace;text-anchor:middle}
 #tree .lf.on rect{fill:var(--g);stroke:var(--g)}
 #tree .lf.on text{fill:#000}
+#tree .lf text.pc{font-weight:400;font-size:11px;fill:var(--faint)}
+#tree .lf.on text.pc{fill:#003b10}
 #tree .yn{fill:var(--faint);font:12px "JetBrains Mono",monospace;text-anchor:middle}
 #tree .tok{fill:var(--g)}
 .foot{color:var(--faint);font-size:13px;margin-top:12px}
@@ -162,10 +164,10 @@ footer{padding:26px max(5vw,16px);border-top:1px solid var(--line);color:var(--f
 <h2>How it decides</h2>
 <p class="sub">Every 10 seconds the app turns a phone's traffic into 31 numbers and asks a forest of decision trees. Pick an app to follow its path.</p>
 <div class="pick" role="group" aria-label="Example window">
-<button data-ex="idle">Idle</button><button data-ex="gaming" aria-pressed="true">Gaming</button><button data-ex="messaging">WhatsApp</button><button data-ex="yt">YouTube</button><button data-ex="tiktok">TikTok</button>
+<button data-ex="idle">Idle</button><button data-ex="gaming" aria-pressed="true">Gaming</button><button data-ex="messaging">WhatsApp</button><button data-ex="yt">YouTube</button><button data-ex="social">TikTok / Instagram</button>
 </div>
 <div class="scroll"><svg id="tree" viewBox="0 0 800 400" role="img" aria-label="One simplified decision tree"></svg></div>
-<p class="foot">One simplified tree: with only four questions it cannot tell YouTube from Instagram. The real model has 400 trees, about 19 questions deep, and they vote.</p>
+<p class="foot">This one tree, fitted on our data, gets 70% right. The real model asks 400 trees of about 19 questions each and lets them vote: 84% on the same five groups.</p>
 </div></section>
 
 <section class="band" id="info"><div class="wrap two">
@@ -246,23 +248,23 @@ size();addEventListener("resize",size);frame();
 // how-it-decides tree
 {
 const T=document.getElementById("tree");
-const Q={q1:[400,46,"Is the phone sending?","upload packets > 48 bytes"],q2:[560,150,"Big download bursts?","average burst > 7 KB"],q3:[350,254,"Steady rhythm?","longest gap \u2264 0.25 s"],q4:[650,254,"Full-size packets?","\u2265 1400 bytes"]};
-const F={idle:[150,150,"Idle",130],gaming:[230,354,"Gaming",130],messaging:[410,354,"WhatsApp",130],yt:[590,354,"YouTube / Insta",170],tiktok:[740,354,"TikTok",110]};
-const E=[["q1","idle","no"],["q1","q2","yes"],["q2","q3","no"],["q2","q4","yes"],["q3","gaming","yes"],["q3","messaging","no"],["q4","yt","no"],["q4","tiktok","yes"]];
-const pos=k=>Q[k]||F[k],hq=58,hf=44;
+const Q={q1:[400,46,"Streaming-size download?","more than 152 KB in 10 s"],q2:[230,150,"Is the phone sending?","average packet > 48 bytes"],q4:[600,150,"YouTube-size packets?","median 1284\u20131302 bytes"],q3:[330,254,"Steady rhythm?","longest gap \u2264 0.25 s"]};
+const F={idle:[90,254,"Idle",110,"98% right"],yt:[530,254,"YouTube",120,"100% right"],social:[705,254,"Social media",160,"87% right"],gaming:[230,354,"Gaming",130,"84% right"],messaging:[430,354,"WhatsApp",130,"35% right"]};
+const E=[["q1","q2","no"],["q1","q4","yes"],["q2","idle","no"],["q2","q3","yes"],["q3","gaming","yes"],["q3","messaging","no"],["q4","yt","yes"],["q4","social","no"]];
+const pos=k=>Q[k]||F[k],hq=58,hf=52;
 const path=([a,b])=>{const[x1,y1]=pos(a),[x2,y2]=pos(b);const top=y1+hq/2,bot=y2-(Q[b]?hq:hf)/2,mid=(top+bot)/2;return`M${x1+(x2<x1?-40:40)} ${top}V${mid}H${x2}V${bot}`};
 T.innerHTML=E.map((e,i)=>`<path class="e" id="e${i}" d="${path(e)}"/><text class="yn" x="${(pos(e[0])[0]+(pos(e[1])[0]<pos(e[0])[0]?-40:40)+pos(e[1])[0])/2}" y="${(pos(e[0])[1]+hq/2+pos(e[1])[1]-(Q[e[1]]?hq:hf)/2)/2-6}">${e[2]}</text>`).join("")
  +Object.entries(Q).map(([k,[x,y,t,d]])=>`<g class="q" data-k="${k}"><rect x="${x-130}" y="${y-hq/2}" width="260" height="${hq}" rx="4"/><text x="${x}" y="${y-3}">${t}</text><text class="d" x="${x}" y="${y+16}">${d}</text></g>`).join("")
- +Object.entries(F).map(([k,[x,y,t,w]])=>`<g class="lf" data-k="${k}"><rect x="${x-w/2}" y="${y-hf/2}" width="${w}" height="${hf}" rx="4"/><text x="${x}" y="${y+5}">${t}</text></g>`).join("")
+ +Object.entries(F).map(([k,[x,y,t,w,acc]])=>`<g class="lf" data-k="${k}"><rect x="${x-w/2}" y="${y-hf/2}" width="${w}" height="${hf}" rx="4"/><text x="${x}" y="${y-2}">${t}</text><text class="pc" x="${x}" y="${y+16}">${acc}</text></g>`).join("")
  +`<circle class="tok" r="6" cx="-20" cy="-20"/>`;
-const route={idle:["q1","idle"],gaming:["q1","q2","q3","gaming"],messaging:["q1","q2","q3","messaging"],yt:["q1","q2","q4","yt"],tiktok:["q1","q2","q4","tiktok"]};
+const route={idle:["q1","q2","idle"],gaming:["q1","q2","q3","gaming"],messaging:["q1","q2","q3","messaging"],yt:["q1","q4","yt"],social:["q1","q4","social"]};
 const tok=T.querySelector(".tok"),still=matchMedia("(prefers-reduced-motion: reduce)");let anim=0;
 function show(ex){
   document.querySelectorAll(".pick button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ex===ex));
   const r=route[ex],on=new Set();for(let i=0;i<r.length-1;i++)on.add(E.findIndex(e=>e[0]===r[i]&&e[1]===r[i+1]));
   E.forEach((e,i)=>T.querySelector("#e"+i).classList.toggle("on",on.has(i)));
   T.querySelectorAll("[data-k]").forEach(g=>g.classList.toggle("on",r.includes(g.dataset.k)));
-  const segs=[...on].sort((a,b)=>a-b).map(i=>T.querySelector("#e"+i)),lens=segs.map(p=>p.getTotalLength()),tot=lens.reduce((a,b)=>a+b,0);
+  const segs=r.slice(0,-1).map((a,i)=>E.findIndex(e=>e[0]===a&&e[1]===r[i+1])).map(i=>T.querySelector("#e"+i)),lens=segs.map(p=>p.getTotalLength()),tot=lens.reduce((a,b)=>a+b,0);
   cancelAnimationFrame(anim);const t0=performance.now(),dur=still.matches?1:1400;
   const step=t=>{let d=Math.min(1,(t-t0)/dur)*tot;let i=0;while(i<segs.length-1&&d>lens[i]){d-=lens[i];i++}const pt=segs[i].getPointAtLength(Math.min(d,lens[i]));tok.setAttribute("cx",pt.x);tok.setAttribute("cy",pt.y);if(t-t0<dur)anim=requestAnimationFrame(step)};
   anim=requestAnimationFrame(step);
