@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NetScreen</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 14 108 88' role='img' aria-label='NetScreen'%3E%3Ctitle%3ENetScreen%3C/title%3E%3Crect x='-4' y='14' width='108' height='88' rx='16' fill='%23000'/%3E%3Cg color='%2300ff41' stroke='currentColor' stroke-width='6.5' stroke-linecap='round'%3E%3Cpath d='M33.91 74.50 A21 21 0 0 1 66.09 74.50' fill='none' stroke-width='7'/%3E%3Cline x1='26.12' y1='65.73' x2='16.10' y2='56.39'/%3E%3Cline x1='28.34' y1='59.87' x2='23.46' y2='53.54'/%3E%3Cline x1='35.09' y1='60.19' x2='27.58' y2='46.18'/%3E%3Cline x1='38.56' y1='54.39' x2='35.98' y2='46.82'/%3E%3Cline x1='44.32' y1='53.72' x2='42.77' y2='44.34'/%3E%3Cline x1='50' y1='55.65' x2='50' y2='41.35'/%3E%3Cline x1='55.80' y1='52.98' x2='57.10' y2='45.08'/%3E%3Cline x1='61.44' y1='54.39' x2='64.02' y2='46.82'/%3E%3Cline x1='64.98' y1='60.06' x2='72.35' y2='46.31'/%3E%3Cline x1='71.66' y1='59.87' x2='76.54' y2='53.54'/%3E%3Cline x1='74.39' y1='65.26' x2='83.39' y2='56.87'/%3E%3Cpath d='M4.04 49.43 A60 60 0 0 1 95.96 49.43' fill='none' stroke-width='7'/%3E%3Ccircle cx='50' cy='88' r='8' fill='currentColor' stroke='none'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -30,12 +31,17 @@ a{color:var(--g)}
 nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:#000000d9;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
 nav .wrap{display:flex;align-items:center;gap:22px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--g);text-decoration:none;margin-right:auto}
-.brand svg{width:34px;height:28px;color:var(--g)}
+.brand svg{width:34px;height:28px;color:var(--g);filter:drop-shadow(0 0 6px #00ff41b3)}
+.brand{text-shadow:0 0 10px #00ff418c}
+#download ul.l{align-self:end}
+.mark.big{display:block;width:200px;height:160px;margin:0 0 22px -8px;color:var(--g);overflow:visible;filter:drop-shadow(0 0 6px #00ff41b3)} /* the app's start screen */
 nav .links{display:flex;gap:20px}
 nav .links a{color:var(--mute);text-decoration:none;font-size:14px}
 nav .links a:hover{color:var(--g)}
-.btn{display:inline-flex;align-items:center;min-height:42px;padding:0 18px;border:1px solid var(--g);border-radius:4px;color:var(--g);text-decoration:none;font-weight:700;font-size:14px;font-family:inherit;background:none}
-.btn.solid{background:var(--g);color:#000}
+.btn{display:inline-flex;align-items:center;min-height:42px;padding:0 18px;border:1px solid var(--g);border-radius:6px;color:var(--g);text-decoration:none;font-weight:700;font-size:14px;font-family:inherit;background:none}
+.btn.solid{background:var(--g);color:#000;box-shadow:0 0 18px #00ff4159;transition:filter .2s}
+.btn.solid:hover{filter:brightness(1.1)}
+::selection{background:var(--g);color:#000}
 .btn:focus-visible,.sw button:focus-visible{outline:2px solid var(--g);outline-offset:3px}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center;min-height:min(80svh,720px)}
 .hero h1{font-size:clamp(34px,4.6vw,58px);color:#fff}
@@ -184,7 +190,7 @@ footer{padding:26px max(5vw,16px);border-top:1px solid var(--line);color:var(--f
 </div></section>
 
 <section class="band" id="download"><div class="wrap two">
-<div><h2>Download</h2><p class="sub">Live dashboard per phone. Runs only on your computer.</p>
+<div><svg class="mark big" viewBox="0 18 100 80" aria-hidden="true"></svg><h2>Download</h2><p class="sub">Live dashboard per phone. Runs only on your computer.</p>
 <a class="btn solid" id="dl" href="https://github.com/Khan-Doruk/net_screen/releases/latest">Download for Windows</a>
 <p class="sub" style="margin-top:.8em">Windows 10/11 · needs Npcap</p></div>
 <ul class="l"><li>Install Npcap</li><li>Turn on Mobile hotspot</li><li>Open NetScreen, press Start</li><li>Only monitor your own devices</li></ul>
