@@ -192,7 +192,7 @@ footer{padding:26px max(5vw,16px);border-top:1px solid var(--line);color:var(--f
 <section class="band" id="download"><div class="wrap two">
 <div><svg class="mark big" viewBox="0 18 100 80" aria-hidden="true"></svg><h2>Download</h2><p class="sub">Live dashboard per phone. Runs only on your computer.</p>
 <a class="btn solid" id="dl" href="https://github.com/Khan-Doruk/NetScreen/releases/latest/download/NetScreen-Setup.exe">Download for Windows</a>
-<p class="sub" style="margin-top:.8em">v1.0.0 · Windows 10/11 · needs Npcap</p></div>
+<p class="sub" style="margin-top:.8em"><span id="ver"></span>Windows 10/11 · needs Npcap</p></div>
 <ul class="l"><li>Run setup, it offers Npcap</li><li>Turn on Mobile hotspot</li><li>Open NetScreen, press Start</li><li>Only monitor your own devices</li></ul>
 </div></section>
 
@@ -283,6 +283,8 @@ show("gaming");
 const secs=[...document.querySelectorAll("section.band")];
 addEventListener("keydown",e=>{if(e.target.closest("input,textarea,button"))return;let d=0;const k=e.key;if(k==="ArrowDown"||k==="ArrowRight"||k==="PageDown")d=1;if(k==="ArrowUp"||k==="ArrowLeft"||k==="PageUp")d=-1;if(!d)return;e.preventDefault();const y=scrollY+90;let i=secs.findIndex(s=>s.offsetTop>y)-1;if(i<-1)i=secs.length-1;i=Math.max(0,i);secs[Math.max(0,Math.min(secs.length-1,i+d))].scrollIntoView({behavior:"smooth"})});
 }
+// the button always downloads the latest release; show that release's tag next to it
+fetch("https://api.github.com/repos/Khan-Doruk/NetScreen/releases/latest").then(r=>r.ok?r.json():null).then(j=>{if(j&&j.tag_name)document.getElementById("ver").textContent=j.tag_name+" · "}).catch(()=>{});
 </script>
 </body>
 </html>
