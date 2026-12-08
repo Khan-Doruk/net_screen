@@ -8,11 +8,23 @@ import os
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import unquote
 
 from pcap import PcapError, find_hotspot_interface, list_interfaces
 from sources import LiveSource, ReplaySource
 
 UI_DIR = Path(__file__).resolve().parent / "ui"
+STATIC_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".js": "text/javascript; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".svg": "image/svg+xml",
+    ".png": "image/png",
+    ".ico": "image/x-icon",
+    ".woff2": "font/woff2",
+    ".woff": "font/woff",
+    ".json": "application/json",
+}
 
 
 def settings_path():
@@ -125,15 +137,28 @@ def make_handler(app):
             n = int(self.headers.get("Content-Length") or 0)
             return json.loads(self.rfile.read(n) or b"{}")
 
+        def _static(self, rel):
+            """A file of the built page (app/ui, written by `npm run build` in app/web)."""
+            root = UI_DIR.resolve()
+            path = (root / rel).resolve()
+            if root not in path.parents or not path.is_file():  # nothing outside app/ui is served
+                return self._json({"error": "not found"}, 404)
+            body = path.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", STATIC_TYPES.get(path.suffix.lower(), "application/octet-stream"))
+            # file names under assets/ carry a content hash, so they can be cached; the page itself cannot
+            self.send_header("Cache-Control", "max-age=31536000, immutable" if rel.startswith("assets/") else "no-cache")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
         def do_GET(self):
-            if self.path in ("/", "/index.html"):
-                body = (UI_DIR / "index.html").read_bytes()
-                self.send_response(200)
-                self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-            elif self.path == "/api/state":
+            route = self.path.split("?", 1)[0]
+            if route in ("/", "/index.html"):
+                self._static("index.html")
+            elif not route.startswith("/api/"):
+                self._static(unquote(route.lstrip("/")))
+            elif route == "/api/state":
                 self._json(app.state())
             elif self.path == "/api/interfaces":
                 self._json(app.interfaces())

@@ -1,0 +1,37 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter Variable", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+}
+@media (min-width: 1600px) {
+  html { font-size: 17px; } /* a little larger on a projector / big screen */
+}
+
+body {
+  @apply bg-zinc-50 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100;
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+@keyframes ns-ping {
+  0% { transform: scale(0.6); opacity: 0.7; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+.ns-ping { animation: ns-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite; }
+
+@keyframes ns-glow {
+  50% { box-shadow: 0 0 0 6px rgb(239 68 68 / 0.18); }
+}
+.ns-glow { animation: ns-glow 1.8s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ns-ping, .ns-glow { animation: none; }
+}

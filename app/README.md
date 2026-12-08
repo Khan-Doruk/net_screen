@@ -37,8 +37,8 @@ Set-ExecutionPolicy -Scope Process Bypass
 python app\netscreen_app.py
 ```
 
-The dashboard opens in the browser at <http://127.0.0.1:8765/>. Pick **Live** or **Replay**
-there and press Start.
+The dashboard opens in the browser at <http://127.0.0.1:8765/>. Press **Start monitoring** to
+watch the hotspot, or **Demo replay** to play a saved recording.
 
 | Option | What it does |
 |---|---|
@@ -62,8 +62,11 @@ python app\netscreen_app.py --replay data\raw\tiktok__plain__doruk-samsung__2026
 
 1. Turn on **Settings > Network & internet > Mobile hotspot**.
 2. Connect the phones to the hotspot.
-3. Press **Start live**. The hotspot adapter (the one with address `192.168.137.1`) is chosen
-   automatically and marked with a star.
+3. Press **Start monitoring**. The hotspot adapter (the one with address `192.168.137.1`) is
+   found automatically. To capture on another adapter, use the arrow next to the button.
+
+Windows turns Mobile hotspot off by itself when no device has been connected for a while.
+The start page shows whether the hotspot is found right now.
 
 Administrator rights are not needed, as long as Npcap was installed without the
 "Restrict Npcap driver's access to Administrators only" option. If it was, run the app from
@@ -74,15 +77,22 @@ offline and its clock stops.
 
 ## The dashboard
 
-- **Source**: Live (interface list, the hotspot preselected) or Replay (recording list and speed),
-  Stop, and what is running now, with any error.
-- **Daily limits**: minutes per app, for every phone. Empty or 0 means no limit. When a phone
-  passes a limit, a red banner names the phone and the app. **Reset clocks** sets all app times
-  back to zero.
-- **Phone cards**: click the name to rename a phone (Enter saves, Escape cancels). Each card shows
-  the current app with the model's confidence, the traffic of the last 10 seconds, time per app
-  with the limit line, and a timeline of the last 60 windows (10 minutes) in fixed app colors.
-- **Theme** button: dark or light. The choice is remembered.
+- **Top bar**: what is running now (live capture, demo replay, or nothing), **Start monitoring** /
+  **Stop**, **Demo replay**, **Limits**, and the light/dark switch (dark is the default).
+- **Start page** (no phones yet): the three steps to get going, with a live check that the
+  hotspot is on.
+- **Summary**: phones online, total screen time, most used app, number of limit alerts.
+- **Phone cards**: the app in use now with the model's confidence, the traffic of the last
+  10 seconds, a chart of the last 10 minutes (one bar per 10-second window: color = app,
+  height = traffic; hover a bar for details) and the time per app against its limit. Click the
+  name to rename a phone.
+- **Demo replay** dialog: pick a recording (names like `youtube__plain__doruk-samsung__...` are
+  shown as app, phone, condition and date) and a speed: 1×, 5×, 20× or as fast as possible.
+- **Limits** dialog: minutes per app for every phone, with presets. When a phone passes a limit,
+  a red banner names the phone and the app. **Reset all timers** sets every phone's times back
+  to zero.
+- Warnings appear at the top when no model is loaded, when capture stops with an error, or when
+  the page loses its connection to the app.
 
 Limits and phone names are saved in `%APPDATA%\NetScreen\settings.json`
 (`~/.config/NetScreen/settings.json` on Linux/macOS).
@@ -101,12 +111,28 @@ Limits and phone names are saved in `%APPDATA%\NetScreen\settings.json`
 | `sources.py` | `LiveSource` (hotspot through Npcap) and `ReplaySource` (saved capture) |
 | `pcap.py` | small `ctypes` wrapper around Npcap's `wpcap.dll` / libpcap |
 | `engine.py` | per-phone 10-second windows, labels, time per app, limit alerts |
-| `ui/index.html` | the dashboard (one file, no external scripts) |
+| `web/` | dashboard source: React + TypeScript + Tailwind, built with Vite |
+| `ui/` | the built dashboard (output of `npm run build` in `web/`), served by `server.py` |
 
 Every phone (`192.168.137.x`) gets its own stream of 10-second windows. A window's features come
 from `window_features` in `models/netscreen.py`, the same function used in training, so the app
 computes exactly what the model learned from. The label shown on a card is the most common label
 of the last three windows. Idle time is not counted against any limit.
+
+### Changing the dashboard
+
+The built page in `app/ui` is committed, so running the app needs only Python. To change the
+dashboard you need [Node.js](https://nodejs.org) 20 or newer:
+
+```powershell
+cd app\web
+npm install
+npm run dev      # http://localhost:5173 with hot reload; /api goes to the app on :8765
+npm run build    # writes app\ui; commit it together with the source change
+```
+
+Run `python app\netscreen_app.py --no-browser` at the same time so `npm run dev` has data.
+The page loads nothing from the internet (the font is bundled).
 
 ### API
 

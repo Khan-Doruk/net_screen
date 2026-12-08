@@ -26,6 +26,7 @@ results/
 *.onnx
 
 # Node / dashboard
+node_modules/
 dashboard/node_modules/
 dashboard/dist/
 
