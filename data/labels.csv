@@ -17,3 +17,6 @@ gaming__doh__doruk-samsung__20261206-223642.pcapng,gaming,doh,doruk-samsung,192.
 gaming__doh__doruk-samsung__20261206-225157.pcapng,gaming,doh,doruk-samsung,192.168.137.204,,2026-12-06T22:51:57+00:00,602,"clash royale, private dns"
 idle__doh__doruk-samsung__20261207-003202.pcapng,idle,doh,doruk-samsung,192.168.137.204,,2026-12-07T00:32:02+00:00,601,"screen off, private dns"
 messaging__doh__doruk-samsung__20261207-004404.pcapng,messaging,doh,doruk-samsung,192.168.137.204,,2026-12-07T00:44:04+00:00,601,"whatsapp, private dns"
+tiktok__vpn__doruk-samsung__20261208-022121.pcapng,tiktok,vpn,doruk-samsung,192.168.137.204,,2026-12-08T02:21:21+00:00,601,"for you feed, warp"
+instagram__vpn__doruk-samsung__20261208-023215.pcapng,instagram,vpn,doruk-samsung,192.168.137.204,,2026-12-08T02:32:15+00:00,601,"feed + reels, warp"
+messaging__vpn__doruk-samsung__20261208-024443.pcapng,messaging,vpn,doruk-samsung,192.168.137.204,,2026-12-08T02:44:43+00:00,601,"whatsapp, warp"
