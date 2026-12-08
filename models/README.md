@@ -45,6 +45,53 @@ The first run reads every capture and takes a while; per-capture results are cac
 | `feature_importance.png` | The features the model relies on most |
 | `windows.csv`, `windows_with_predictions.csv` | One row per window, for further analysis |
 
+## v2: experiments and the final model
+
+`netscreen_v2.py` runs the same pipeline, then adds the experiments and saves the final model:
+
+| Experiment | What it does |
+|---|---|
+| a. seeds | 5-fold session-grouped CV, repeated with each seed |
+| b. tuning | nested CV for the Random Forest (inner 3-fold grouped CV, small grid) |
+| c. models | XGBoost next to the Random Forest |
+| d. smoothing | majority vote over the last 3 or 6 windows, and the time until the right app is shown |
+| e. category | video / messaging / gaming / idle accuracy |
+| f. crossphone | leave-one-phone-out |
+
+```
+python models/netscreen_v2.py --raw data/raw --out results/v2
+python models/netscreen_v2.py --raw data/raw --out results/v2 --quick
+```
+
+Options:
+- `--seeds N`: how many seeds (default 5).
+- `--model rf|xgb|both`: main model; the default `both` adds XGBoost for comparison.
+- `--quick`: 1 seed and no nested CV.
+- `--exclude FILE`: list of captures to leave out (default `data/exclude.txt`).
+
+Captures are read through the cache in `<out>/cache`; copy an existing `results/cache` there to skip reading them again. Finished experiments are kept in `<out>/parts`, so an interrupted run continues where it stopped.
+
+Output:
+- `summary.md`: one table per experiment; every number is mean ± sd over the seeds.
+- `results_v2.csv` (mean, sd) and `runs_v2.csv` (every seed).
+- `tuning_params.csv`: the parameters picked in each outer fold.
+- The usual `results.csv` and confusion matrices.
+
+**Final model.** The run ends by training the main model on every non-excluded session (all conditions) and saving `<out>/model.joblib` in the format the app loads: `{"model", "classes", "columns", "trained_on"}`. `classes[i]` is the app for column `i` of `predict_proba`, and `columns` are the feature names in training order. `model.json` has the same without the model. Copy the file to `app/model/model.joblib` for the app. To use it directly:
+
+```python
+import joblib, pandas as pd
+b = joblib.load("results/v2/model.joblib")
+x = pd.DataFrame([window_features(w, 10)]).reindex(columns=b["columns"]).fillna(0)  # from models/netscreen.py
+proba = b["model"].predict_proba(x)[0]
+app, confidence = b["classes"][proba.argmax()], proba.max()
+```
+
+**Run time** with 79 sessions and the feature cache present:
+- On a 16-core laptop: `--quick` about 2.5 minutes; the full run about 25 minutes, about 18 of them nested CV.
+- Colab's standard CPU runtime has 2 cores, so expect the full run to take several times longer (roughly 2–3 hours, mostly nested CV; an estimate, not measured). `--quick` should take about 10–15 minutes.
+- Without the cache, add the time to read the captures (about 5 minutes locally for 86 captures, longer from Drive).
+
 ## Data quality check
 
 Run this before training to catch bad captures. It only reads the captures, and never changes, moves or deletes them or `data/exclude.txt`.
