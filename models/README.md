@@ -57,6 +57,16 @@ The first run reads every capture and takes a while; per-capture results are cac
 | d. smoothing | majority vote over the last 3 or 6 windows, and the time until the right app is shown |
 | e. category | video / messaging / gaming / idle accuracy |
 | f. crossphone | leave-one-phone-out |
+| g. auto | detects plain / doh / vpn from the traffic and picks DNS, SNI or ML per window |
+
+**g. Auto.** The condition is detected from the traffic only, over the last 60 s up to the end of each window: plain if there are plain DNS answers (port 53), else doh/dot if SNI names or port 853 traffic are seen, else vpn. It is re-checked every window and only switches after the same result in 2 windows in a row. During the first 60 s of a recording there is not enough traffic to tell, so every rule uses ML only. DNS and SNI use only names seen in the last 60 s, as a live system would (the main table collects names over the whole session, which is optimistic). Three rules are compared with DNS, SNI and ML:
+- A: the DNS app if a recent name points to one, else the SNI app, else ML.
+- B: ML if its confidence is at least 0.8, else A.
+- C: by the detected condition: plain uses DNS, doh uses SNI (falling back to ML when no app name is seen), vpn and "not detected yet" use ML.
+
+The summary also reports how many seconds after the start of a recording the condition is first detected correctly.
+
+For this the captures are read once more (timed DNS answers and SNI names, bytes per host every 10 s), cached per capture in `<out>/cache_auto`.
 
 ```
 python models/netscreen_v2.py --raw data/raw --out results/v2
@@ -75,6 +85,7 @@ Output:
 - `summary.md`: one table per experiment; every number is mean ± sd over the seeds.
 - `results_v2.csv` (mean, sd) and `runs_v2.csv` (every seed).
 - `tuning_params.csv`: the parameters picked in each outer fold.
+- `auto.csv`: the Auto rules next to DNS, SNI and ML, how often the condition detector is right, and which method each rule used.
 - The usual `results.csv` and confusion matrices.
 
 **Final model.** The run ends by training the main model on every non-excluded session (all conditions) and saving `<out>/model.joblib` in the format the app loads: `{"model", "classes", "columns", "trained_on"}`. `classes[i]` is the app for column `i` of `predict_proba`, and `columns` are the feature names in training order. `model.json` has the same without the model. Copy the file to `app/model/model.joblib` for the app. To use it directly:
@@ -90,7 +101,7 @@ app, confidence = b["classes"][proba.argmax()], proba.max()
 **Run time** with 79 sessions and the feature cache present:
 - On a 16-core laptop: `--quick` about 2.5 minutes; the full run about 25 minutes, about 18 of them nested CV.
 - Colab's standard CPU runtime has 2 cores, so expect the full run to take several times longer (roughly 2–3 hours, mostly nested CV; an estimate, not measured). `--quick` should take about 10–15 minutes.
-- Without the cache, add the time to read the captures (about 5 minutes locally for 86 captures, longer from Drive).
+- Without the cache, add the time to read the captures (about 5 minutes locally for 86 captures, longer from Drive). The first run of experiment g reads them once more, which takes about as long.
 
 ## Data quality check
 

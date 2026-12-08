@@ -11,8 +11,12 @@
    d  smoothing  majority vote over the last 3 / 6 windows of a session, and time to detect
    e  category   accuracy on video / messaging / gaming / idle next to app accuracy
    f  crossphone leave-one-phone-out
-3. Writes results_v2.csv (mean, sd), runs_v2.csv (every seed), tuning_params.csv
-   and summary.md (one table per experiment).
+   g  auto       detect the condition from the last 60 s of traffic (switching only after
+                 2 equal windows) and pick DNS, SNI or ML per window; ML only during the
+                 first 60 s; DNS/SNI use only names from the last 60 s (captures are read
+                 once more for this, cached in <out>/cache_auto)
+3. Writes results_v2.csv (mean, sd), runs_v2.csv (every seed), tuning_params.csv,
+   auto.csv and summary.md (one table per experiment).
 4. Trains the final model on every non-excluded session (all conditions) and
    saves it as model.joblib in the format the app loads: {"model", "classes",
    "columns", "trained_on"}. model.json has the same without the model. Copy
@@ -222,6 +226,222 @@ def part_crossphone(df, cols, seeds, kind):
     return pd.DataFrame(rows)
 
 
+# --------------------------------------------------------------------------- g. auto: pick the method per window
+
+SPAN_S = 60.0  # the condition and the DNS/SNI names come from the last 60 s, ending at the end of the window
+CONFIRM = 2  # switch the detected condition only after it is the same for this many windows in a row
+LOCAL_NAMES = ("in-addr.arpa", "mshome.net", ".local")
+NAMED_APPS = list(ns.APP_DOMAINS)  # apps a name can point to (not idle)
+SURE = 0.8  # rule B: trust ML at or above this confidence
+
+
+def timed_names(path, phone):
+    """Plain DNS answers and TLS/QUIC server names, with the time each was seen (s from the first packet)."""
+    import socket
+    import dpkt
+    dns, t0 = [], None
+    with open(path, "rb") as fh:
+        reader = dpkt.pcapng.Reader(fh) if str(path).endswith("ng") else dpkt.pcap.Reader(fh)
+        link = reader.datalink()
+        for ts, buf in reader:
+            try:
+                ip = dpkt.ethernet.Ethernet(buf).data if link == 1 else dpkt.ip.IP(buf)
+            except Exception:
+                continue
+            if not isinstance(ip, dpkt.ip.IP):
+                continue
+            t0 = ts if t0 is None else t0  # same origin as netscreen.read_packets
+            l4 = ip.data
+            if ip.p != 17 or getattr(l4, "sport", 0) != 53:
+                continue
+            try:
+                msg = dpkt.dns.DNS(l4.data)
+                q = msg.qd[0].name if msg.qd else ""
+                if not msg.an or not q or q.lower().endswith(LOCAL_NAMES):
+                    continue
+                ips = [socket.inet_ntoa(a.rdata) for a in msg.an if a.type == dpkt.dns.DNS_A]
+            except Exception:
+                continue
+            dns += [(ts - t0, r, q) for r in ips or [""]]
+    sni = []
+    try:
+        from nfstream import NFStreamer
+        flows = NFStreamer(source=str(path), statistical_analysis=False, n_dissections=20).to_pandas()
+    except ImportError:
+        flows = None
+    if flows is not None and not flows.empty and t0 is not None:
+        for r in flows[["src_ip", "dst_ip", "requested_server_name", "bidirectional_first_seen_ms"]].itertuples(index=False):
+            name = r.requested_server_name
+            if isinstance(name, str) and name and r.dst_ip != "192.168.137.1":
+                sni.append((r.bidirectional_first_seen_ms / 1000 - t0, r.dst_ip if r.src_ip == phone else r.src_ip, name))
+    cols = ["t", "remote", "name"]
+    return pd.DataFrame(dns, columns=cols).sort_values("t"), pd.DataFrame(sni, columns=cols).sort_values("t")
+
+
+def capture_events(path):
+    """What the Auto experiment needs from one capture: timed DNS answers and SNI names, and per
+    10-s bin (aligned with the windows) the bytes per remote host and the DoT / UDP 2408 packets."""
+    read = ns.read_packets(path)
+    if read is None:
+        return None
+    pk, phone, _ = read
+    dns, sni = timed_names(path, phone)
+    pk = pk.assign(bin=(pk["t"] // ns.WINDOW_S).astype(int), dot=pk["rport"] == 853,
+                   udp2408=(pk["proto"] == 17) & (pk["rport"] == 2408))
+    bins = pk.groupby(["bin", "remote"]).agg(len=("len", "sum"), dot=("dot", "sum"), udp2408=("udp2408", "sum")).reset_index()
+    return {"dns": dns, "sni": sni, "bins": bins}
+
+
+def window_signals(ev, starts):
+    """Per window: what a live detector sees in the last SPAN_S seconds (ending at the end of the window)."""
+    bins, dns, sni = ev["bins"], ev["dns"], ev["sni"]
+    rows = []
+    for s in starts:
+        end = s + ns.WINDOW_S
+        lo = max(0.0, end - SPAN_S)
+        span = bins[(bins["bin"] >= round(lo / ns.WINDOW_S)) & (bins["bin"] <= round(s / ns.WINDOW_S))]
+        w = span[span["bin"] == round(s / ns.WINDOW_S)]
+        d = dns[(dns["t"] >= lo) & (dns["t"] < end)]
+        n = sni[(sni["t"] >= lo) & (sni["t"] < end)]
+        host = span.groupby("remote")["len"].sum()
+        rows.append({
+            "window_start": s,
+            "full_span": end >= SPAN_S,  # at least 60 s of the phone's traffic seen
+            "dns_answers": len(d),
+            "sni_names": len(n),
+            "dot_pkts": int(span["dot"].sum()),
+            "udp2408_pkts": int(span["udp2408"].sum()),
+            "top_host_share": float(host.max() / host.sum()) if host.sum() else 0.0,
+            "pred_dns_60s": ns.label_by_names(w, dict(zip(d["remote"], d["name"]))),
+            "pred_sni_60s": ns.label_by_names(w, dict(zip(n["remote"], n["name"]))),
+        })
+    return pd.DataFrame(rows)
+
+
+def detect_condition(sig):
+    """From traffic only: plain if port-53 answers, else doh/dot if SNI names or port 853, else vpn."""
+    return np.where(sig["dns_answers"] > 0, "plain", np.where((sig["sni_names"] > 0) | (sig["dot_pkts"] > 0), "doh", "vpn"))
+
+
+def stable_condition(raw, full):
+    """Re-checked every window; the condition switches only after CONFIRM equal detections in a row.
+    'none' until the first 60 s are over and a condition is confirmed."""
+    state, cand, run, out = "none", None, 0, []
+    for r, ok in zip(raw, full):
+        if ok:
+            run = run + 1 if r == cand else 1
+            cand = r
+            if run >= CONFIRM:
+                state = r
+        out.append(state)
+    return out
+
+
+def build_auto_signals(raw, cache_dir, df):
+    """Signals for every window of df (captures read once, events cached per capture in cache_dir)."""
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    tables = []
+    sessions = list(dict.fromkeys(df["session"]))
+    for i, s in enumerate(sessions, 1):
+        f = cache_dir / (s + ".pkl")
+        if f.exists():
+            ev = pickle.loads(f.read_bytes())
+        else:
+            t0 = time.time()
+            ev = capture_events(Path(raw) / s)
+            f.write_bytes(pickle.dumps(ev))
+            log(f"auto events [{i}/{len(sessions)}] {s} ({time.time() - t0:.0f} s)")
+        g = df[df["session"] == s].sort_values("window_start")
+        t = window_signals(ev, g["window_start"].tolist())
+        t["detected_raw"] = detect_condition(t)
+        t["detected"] = stable_condition(t["detected_raw"], t["full_span"])
+        t.index = g.index
+        tables.append(t)
+    sig = pd.concat(tables).loc[df.index]
+    assert (sig["window_start"].to_numpy() == df["window_start"].to_numpy()).all()
+    return sig
+
+
+def part_auto_ml(df, cols, seeds, kind):
+    """Out-of-fold ML (trained on all) with its confidence, on the same folds as experiment a."""
+    out = {}
+    for seed in seeds:
+        pred, conf = np.empty(len(df), dtype=object), np.zeros(len(df))
+        for tr, te in folds(df, seed):
+            train = df.iloc[tr]
+            classes = np.array(sorted(train["label"].unique()))
+            model = make_model(kind, seed)
+            model.fit(train[cols].fillna(0).to_numpy(), train["label"].map({c: i for i, c in enumerate(classes)}).to_numpy())
+            proba = model.predict_proba(df.iloc[te][cols].fillna(0).to_numpy())
+            pred[te], conf[te] = classes[proba.argmax(1)], proba.max(1)
+        out[seed] = (pred, conf)
+        log(f"auto: ML confidence for seed {seed} done")
+    return out
+
+
+def condition_detection_time(df, sig):
+    """Per session: seconds from the start of the recording until the stable condition is first right."""
+    res = []
+    for s, g in df.sort_values(["session", "window_start"]).groupby("session"):
+        hit = g.index[sig.loc[g.index, "detected"].to_numpy() == g["condition"].iloc[0]]
+        res.append({"condition": g["condition"].iloc[0], "seconds": g.loc[hit[0], "window_start"] + ns.WINDOW_S if len(hit) else None})
+    return pd.DataFrame(res)
+
+
+def part_auto(df, sig, ml, seeds, kind):
+    rows = []
+    once = dict(experiment="auto", seed=seeds[0])  # rows that do not depend on the seed
+    dns, sni = sig["pred_dns_60s"].to_numpy(), sig["pred_sni_60s"].to_numpy()
+    raw, det, full = sig["detected_raw"].to_numpy(), sig["detected"].to_numpy(), sig["full_span"].to_numpy()
+    has_dns, has_sni = np.isin(dns, NAMED_APPS), np.isin(sni, NAMED_APPS)
+    true = df["condition"].to_numpy()
+    for name, p in (("DNS, whole-session names", df["pred_dns"]), ("SNI, whole-session names", df["pred_sni"]),
+                    ("DNS, names from the last 60 s", dns), ("SNI, names from the last 60 s", sni)):
+        per_condition(df, p, rows, method=name, **once)
+    for cond in CONDS + ["all"]:
+        m = cond_mask(df, cond)
+        mf = m & full
+        add = lambda method, metric, value: rows.append({**once, "method": method, "condition": cond, "metric": metric, "value": value})
+        add("condition detector, each window on its own", "accuracy", (raw[mf] == true[mf]).mean())
+        add(f"condition detector, switches after {CONFIRM} equal windows", "accuracy", (det[mf] == true[mf]).mean())
+        for d in CONDS + ["none"]:
+            add(f"detected as {d}", "share", (det[mf] == d).mean())
+        add("within the first 60 s (ML only)", "share", (~full[m]).mean())
+        for name, hit in (("plain DNS answers (port 53)", sig["dns_answers"] > 0), ("SNI names", sig["sni_names"] > 0),
+                          ("DoT (port 853)", sig["dot_pkts"] > 0), ("UDP 2408 (WARP)", sig["udp2408_pkts"] > 0),
+                          ("90% of bytes to one host", sig["top_host_share"] >= 0.9)):
+            add(f"signal: {name}", "share", hit.to_numpy()[mf].mean())
+    det_t = condition_detection_time(df, sig)
+    for cond in CONDS + ["all"]:
+        d = det_t if cond == "all" else det_t[det_t["condition"] == cond]
+        found = d["seconds"].dropna()
+        for method, metric, value in (("time to detect the condition: median", "seconds", found.median()),
+                                      ("time to detect the condition: mean", "seconds", found.mean()),
+                                      ("time to detect the condition: max", "seconds", found.max()),
+                                      ("sessions where the condition is detected", "share", len(found) / len(d))):
+            rows.append({**once, "method": method, "condition": cond, "metric": metric, "value": value})
+    for seed in seeds:
+        p_ml, conf = ml[seed]
+        a = np.where(has_dns, "DNS", np.where(has_sni, "SNI", "ML"))
+        src = {"A": np.where(full, a, "ML"),
+               "B": np.where(full & (conf < SURE), a, "ML"),
+               "C": np.where((det == "plain") & has_dns, "DNS", np.where((det == "doh") & has_sni, "SNI", "ML"))}
+        pick = lambda s: np.where(s == "DNS", dns, np.where(s == "SNI", sni, p_ml))
+        methods = [(f"{NAME[kind]}, trained on all", p_ml, None),
+                   ("Auto A: DNS, else SNI, else ML", pick(src["A"]), src["A"]),
+                   (f"Auto B: ML if confidence >= {SURE}, else A", pick(src["B"]), src["B"]),
+                   ("Auto C: by detected condition (plain DNS, doh SNI, vpn ML)", pick(src["C"]), src["C"])]
+        for name, p, s in methods:
+            per_condition(df, p, rows, experiment="auto", method=name, seed=seed)
+            if s is None:
+                continue
+            for cond in CONDS + ["all"]:
+                m = cond_mask(df, cond)
+                for k in ("DNS", "SNI", "ML"):
+                    rows.append({"experiment": "auto", "method": f"{name.split(':')[0]} decided by {k}", "seed": seed, "condition": cond, "metric": "share", "value": (s[m] == k).mean()})
+    return pd.DataFrame(rows)
+
+
 # --------------------------------------------------------------------------- report
 
 def fmt(m, s):
@@ -272,8 +492,32 @@ def write_report(out, df, agg, params, args, timings):
     cp = agg[agg["experiment"] == "crossphone"]
     for method in dict.fromkeys(cp["method"]):
         md += [f"## f. Cross-phone ({method}): train on the other phones, test on one", "", table(cp[cp["method"] == method], "device")]
-    md += ["\"mean over phones\" is the mean ± sd across phones of each phone's seed mean.", "",
-           "Run time: " + ", ".join(f"{k} {v:.0f} s" for k, v in timings.items()) + "."]
+    md += ["\"mean over phones\" is the mean ± sd across phones of each phone's seed mean.", ""]
+    au = E("auto")
+    if not au.empty:
+        starts = lambda s: au[au["method"].str.startswith(s)]
+        md += ["## g. Auto: pick the method per window", "",
+               f"The condition is detected from the traffic only (never the file name), over the last {SPAN_S:.0f} s up to the end of each window: "
+               "plain if there are plain DNS answers on port 53, else doh/dot if SNI names or port 853 traffic are seen, else vpn. "
+               f"It is re-checked every window, and the condition only switches after the same result in {CONFIRM} windows in a row. "
+               f"During the first {SPAN_S:.0f} s of a recording there is not enough traffic to tell, so every rule uses ML only. "
+               "DNS and SNI here use only names seen in the same 60 s, as a live system would; \"whole-session names\" is the baseline of section a, "
+               "which collects each session's names over the whole recording.", "",
+               "- A: the DNS app if a recent name points to one, else the SNI app, else ML.",
+               f"- B: ML if its confidence is at least {SURE}, else A.",
+               "- C: by the detected condition: plain uses DNS, doh uses SNI (each falls back to ML when no app name is seen), vpn and no condition yet use ML.", "",
+               "Accuracy:", "", table(au[~au["method"].str.startswith("condition detector")], "method"),
+               "Macro F1:", "", table(au, "method", "macro_f1"),
+               f"Condition detector, over the windows after the first {SPAN_S:.0f} s: accuracy per true condition (column), "
+               "and the share of windows detected as each condition (with the switching rule; \"none\" = not confirmed yet):", "",
+               table(starts("condition detector"), "method"), table(starts("detected as"), "method", "share"),
+               "Seconds from the start of the recording until the condition is first detected correctly (with the switching rule), over sessions, "
+               "and the share of sessions where it is detected at all:", "",
+               table(starts("time to detect"), "method", "seconds"), table(starts("sessions where"), "method", "share"),
+               "Share of windows with each signal (last 60 s, after the first 60 s), and of windows within the first 60 s:", "",
+               table(au[au["method"].str.startswith("signal:") | (au["method"] == "within the first 60 s (ML only)")], "method", "share"),
+               "Share of windows each rule decided with DNS, SNI or ML:", "", table(au[au["method"].str.contains(" decided by ")], "method", "share")]
+    md += ["Run time: " + ", ".join(f"{k} {v:.0f} s" for k, v in timings.items()) + "."]
     (out / "summary.md").write_text("\n".join(md), encoding="utf-8")
 
 
@@ -379,6 +623,15 @@ def main():
     runs.append(part_category(df, preds, args.seed_list, main_kind))
     runs.append(cached(f"crossphone_{main_kind}_{len(args.seed_list)}", lambda: part_crossphone(df, cols, args.seed_list, main_kind)))
 
+    # g. auto: what a live detector sees per window (captures read once more, cached in <out>/cache_auto)
+    t = time.time()
+    sig = build_auto_signals(args.raw, args.out / "cache_auto", df)
+    timings["auto signals"] = time.time() - t
+    ml = cached(f"automl_{main_kind}_{len(args.seed_list)}", lambda: part_auto_ml(df, cols, args.seed_list, main_kind))
+    same = all((ml[s][0] == preds[(f"{NAME[main_kind]}, trained on all", s)]).all() for s in args.seed_list)
+    log(f"auto: ML predictions {'match' if same else 'DO NOT match'} experiment a")
+    runs.append(part_auto(df, sig, ml, args.seed_list, main_kind))
+
     runs = pd.concat(runs, ignore_index=True)
     runs["device"] = runs["device"].fillna("") if "device" in runs else ""
     runs.to_csv(args.out / "runs_v2.csv", index=False)
@@ -388,6 +641,7 @@ def main():
     across = per_dev.groupby(["experiment", "method", "condition", "metric"], sort=False)["mean"].agg(mean="mean", sd="std", n_seeds="count").reset_index()
     agg = pd.concat([agg, across.assign(device="mean over phones")], ignore_index=True)
     agg.to_csv(args.out / "results_v2.csv", index=False)
+    agg[agg["experiment"] == "auto"].drop(columns=["experiment", "device"]).to_csv(args.out / "auto.csv", index=False)
     if params is not None:
         params.to_csv(args.out / "tuning_params.csv", index=False)
     write_report(args.out, df, agg, params, args, timings)
