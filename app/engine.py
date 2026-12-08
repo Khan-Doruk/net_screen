@@ -30,6 +30,8 @@ sys.path.insert(0, str(REPO_ROOT / "models"))
 from netscreen import WINDOW_S, window_features  # noqa: E402  (same features as training)
 import netscreen_v2 as v2  # noqa: E402  (Auto rule B and the condition detector)
 
+from quic import QuicNames, client_hello_server_name  # noqa: E402
+
 OFFLINE_AFTER_S = 300   # a phone with no packets for this long is shown as offline and its clock stops
 HISTORY = 360           # windows kept per phone for the timeline (one hour)
 SMOOTH = 3              # the headline label is the most common of the last few windows
@@ -94,27 +96,14 @@ def dns_answers(payload):
 
 
 def tls_server_name(payload):
-    """The server name (SNI) in a TLS ClientHello, or None. Only the unencrypted handshake is read."""
+    """The server name (SNI) in a TLS ClientHello record, or None. Only the unencrypted handshake is read."""
     b = bytes(payload)
-    try:
-        if len(b) < 48 or b[0] != 0x16 or b[5] != 0x01:  # handshake record, ClientHello
-            return None
-        i = 9 + 2 + 32  # record and handshake headers, version, random
-        i += 1 + b[i]  # session id
-        i += 2 + int.from_bytes(b[i:i + 2], "big")  # cipher suites
-        i += 1 + b[i]  # compression methods
-        end = min(len(b), i + 2 + int.from_bytes(b[i:i + 2], "big"))
-        i += 2
-        while i + 4 <= end:
-            kind, size = int.from_bytes(b[i:i + 2], "big"), int.from_bytes(b[i + 2:i + 4], "big")
-            i += 4
-            if kind == 0:  # server_name: list length, name type, name length, name
-                n = int.from_bytes(b[i + 3:i + 5], "big")
-                return b[i + 5:i + 5 + n].decode("ascii", "replace") or None
-            i += size
-    except IndexError:
+    if len(b) < 48 or b[0] != 0x16:  # handshake record
         return None
-    return None
+    try:
+        return client_hello_server_name(b[5:])
+    except IndexError:
+        return None  # the name is in a later TCP segment: not followed
 
 
 def keep_recent(events, before):
@@ -169,6 +158,7 @@ class Engine:
         self.phones = {}
         self.clock = 0.0   # stream time (wall clock when live, recording time when replaying)
         self.started_wall = time.time()
+        self.quic = QuicNames()
 
     # ------------------------------------------------------------------ input
 
@@ -185,9 +175,10 @@ class Engine:
         names = []  # (phone, kind, remote, name)
         if ip.p == 17 and sport == 53 and self._is_phone(dst):
             names = [(dst, "dns", r, q) for r, q in dns_answers(l4.data)]
-        elif ip.p == 6 and dport == 443 and self._is_phone(src) and len(l4.data):
-            sni = tls_server_name(l4.data)
-            if sni and dst != self.gateway:
+        elif dport == 443 and self._is_phone(src) and dst != self.gateway and len(getattr(l4, "data", b"")):
+            # TLS over TCP, or QUIC (TLS inside its Initial packets), as NFStream reads them in training
+            sni = tls_server_name(l4.data) if ip.p == 6 else self.quic.feed((src, sport, dst), l4.data, ts) if ip.p == 17 else None
+            if sni:
                 names = [(src, "sni", dst, sni)]
         with self.lock:
             self.clock = max(self.clock, ts)
@@ -308,6 +299,7 @@ class Engine:
             self.phones = {}
             self.clock = 0.0
             self.started_wall = time.time()
+            self.quic = QuicNames()
 
     def reset_clocks(self):
         with self.lock:

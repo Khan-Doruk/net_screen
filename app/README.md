@@ -128,7 +128,8 @@ Limits and phone names are saved in `%APPDATA%\NetScreen\settings.json`
 | `server.py` | local HTTP server: the page and the JSON API, settings |
 | `sources.py` | `LiveSource` (hotspot through Npcap) and `ReplaySource` (saved capture) |
 | `pcap.py` | small `ctypes` wrapper around Npcap's `wpcap.dll` / libpcap |
-| `engine.py` | per-phone 10-second windows, labels, time per app, limit alerts |
+| `engine.py` | per-phone 10-second windows, labels, connection mode, time per app, limit alerts |
+| `quic.py` | server names from QUIC Initial packets |
 | `web/` | dashboard source: React + TypeScript + Tailwind, built with Vite |
 | `ui/` | the built dashboard (output of `npm run build` in `web/`), served by `server.py` |
 
@@ -155,9 +156,9 @@ What the page shows:
   The headline is the most common label of the last three windows. Idle time is not counted
   against any limit.
 
-Live, server names are read from TLS over TCP only. Training read them with NFStream, which also
-reads QUIC; so with encrypted DNS fewer windows have a server name live, and the mode can show
-VPN where the recordings show Encrypted DNS.
+Server names are read the way NFStream reads them in training: from the TLS ClientHello over TCP,
+and from QUIC Initial packets (`quic.py`), whose handshake is encrypted with keys derived from the
+packet's own connection ID. Nothing after the handshake can be decrypted or is looked at.
 
 ### Changing the dashboard
 

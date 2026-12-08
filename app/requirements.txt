@@ -4,4 +4,5 @@ pandas
 dpkt
 scikit-learn
 joblib
+cryptography  # server names in QUIC Initial packets (app/quic.py)
 matplotlib   # models/netscreen.py imports it at the top
