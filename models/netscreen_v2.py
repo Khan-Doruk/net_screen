@@ -47,6 +47,7 @@ import netscreen as ns  # noqa: E402  (also switches matplotlib to the file-only
 GRID = {"n_estimators": [200, 400], "max_depth": [None, 20], "min_samples_leaf": [1, 3], "max_features": ["sqrt", 0.3]}
 DEFAULT_RF = {"n_estimators": 400, "max_depth": None, "min_samples_leaf": 1, "max_features": "sqrt"}
 CATEGORY = {"youtube": "video", "tiktok": "video", "instagram": "video", "messaging": "messaging", "gaming": "gaming", "idle": "idle"}
+SOCIAL = {"tiktok": "social", "instagram": "social"}  # social level: tiktok and instagram as one class, the rest as apps
 CONDS = ["plain", "doh", "vpn"]
 NAME = {"rf": "RF", "xgb": "XGBoost"}
 START = time.time()
@@ -190,18 +191,24 @@ def part_smoothing(df, preds, seeds, name):
     return pd.DataFrame(rows)
 
 
+def level_rows(df, name, p, seed, rows):
+    """Accuracy of one prediction at app, category and social level, per condition (experiment e)."""
+    cat = lambda a: np.array([CATEGORY.get(x, "unknown") for x in a], dtype=object)
+    soc = lambda a: np.array([SOCIAL.get(x, x) for x in a], dtype=object)
+    y, p = df["label"].to_numpy(), np.asarray(p, dtype=object)
+    for level, yy, pp in (("app", y, p), ("category", cat(y), cat(p)), ("social", soc(y), soc(p))):
+        for cond in CONDS + ["all"]:
+            m = cond_mask(df, cond)
+            rows.append({"experiment": "category", "method": f"{name} ({level})", "seed": seed, "condition": cond, "metric": "accuracy", "value": (yy[m] == pp[m]).mean()})
+
+
 def part_category(df, preds, seeds, kind):
     rows = []
-    cat = lambda a: np.array([CATEGORY.get(x, "unknown") for x in a], dtype=object)
-    y = df["label"].to_numpy()
     for seed in seeds:
         methods = [(f"{NAME[kind]}, trained on {t}", preds[(f"{NAME[kind]}, trained on {t}", seed)]) for t in ("all", "plain")]
         methods += [("DNS", df["pred_dns"].to_numpy()), ("SNI", df["pred_sni"].to_numpy())]
         for name, p in methods:
-            for level, yy, pp in (("app", y, p), ("category", cat(y), cat(p))):
-                for cond in CONDS + ["all"]:
-                    m = cond_mask(df, cond)
-                    rows.append({"experiment": "category", "method": f"{name} ({level})", "seed": seed, "condition": cond, "metric": "accuracy", "value": (yy[m] == pp[m]).mean()})
+            level_rows(df, name, p, seed, rows)
     return pd.DataFrame(rows)
 
 
@@ -482,6 +489,7 @@ def part_auto(df, sig, ml, seeds, kind):
                    ("Auto A: DNS, else SNI, else ML", pick(src["A"]), src["A"]),
                    (f"Auto B: ML if confidence >= {SURE}, else A", pick(src["B"]), src["B"]),
                    ("Auto C: by detected condition (plain DNS, doh SNI, vpn ML)", pick(src["C"]), src["C"])]
+        level_rows(df, "Auto B", methods[2][1], seed, rows)  # rule B in experiment e, next to RF
         for name, p, s in methods:
             per_condition(df, p, rows, experiment="auto", method=name, seed=seed)
             if s is None:
@@ -539,7 +547,12 @@ def write_report(out, df, agg, params, args, timings):
            "Seconds from the first window (30 s into the recording) until the right app is first shown, median and mean over sessions:", "",
            table(sm, "method", "median_seconds_to_detect"), table(sm, "method", "mean_seconds_to_detect"),
            "Share of sessions where the right app is shown at least once:", "", table(sm, "method", "sessions_detected")]
-    md += ["## e. App vs category accuracy (video = youtube + tiktok + instagram)", "", table(E("category"), "method")]
+    md += ["## e. App, category and social accuracy", "",
+           "Category: video = youtube + tiktok + instagram, plus messaging, gaming, idle. "
+           "Social: tiktok + instagram as one class (social); youtube, messaging, gaming and idle stay apps. "
+           f"Auto B is rule B of section g (ML if its confidence is at least {SURE}, else DNS, else SNI, else ML).", "",
+           table(pd.concat([E("category")[lambda c: c["method"].str.contains("trained on all") | c["method"].str.startswith("Auto B")],
+                            E("category")[lambda c: ~(c["method"].str.contains("trained on all") | c["method"].str.startswith("Auto B"))]]), "method")]
     cp = agg[agg["experiment"] == "crossphone"]
     for method in dict.fromkeys(cp["method"]):
         md += [f"## f. Cross-phone ({method}): train on the other phones, test on one", "", table(cp[cp["method"] == method], "device")]
