@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NetScreen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion-leaning work: a project site that doubles as the final talk
+   IDEA a network monitor's console: black glass, phosphor green, wiring between findings
+   PICTURE a lit cube whose faces are the three detectors; Plain/DoH/VPN switches faces off
+   COLOUR near-black ground, off-white ink, phosphor green lead, dim grey-green support, red for failure
+   TYPE Chakra Petch 700 display + Inter text
+   LAYOUT laptop: title and switch left, cube centre-right with wired callouts; phone: title, cube, switch, callouts */
+:root{color-scheme:dark;--bg:#050806;--panel:#0b120e;--line:#1c2a22;--ink:#e3ebe5;--mute:#8fa598;--g:#3dff8f;--g2:#1f8f52;--off:#2a3530;--red:#ff5c5c}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+#bgfx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+nav,section,footer,.keys{position:relative;z-index:1}
+nav{position:sticky}
+.keys{position:fixed}
+h1,h2,h3{font-family:"Chakra Petch",sans-serif;font-weight:700;letter-spacing:-.01em;line-height:1.05;margin:0}
+h2{font-size:clamp(28px,4vw,44px);margin-bottom:14px}
+h3{font-size:20px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:66ch}
+a{color:var(--g)}
+.wrap{max-width:1240px;margin:0 auto}
+.band{background:transparent;padding-block:clamp(44px,7vw,96px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));border-top:1px solid var(--line);position:relative}
+.lede{color:var(--mute);font-size:17px;text-shadow:0 0 6px var(--bg),0 0 12px var(--bg)}
+.g{color:var(--g)}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:#050806e6;backdrop-filter:blur(6px);border-bottom:1px solid var(--line);padding:12px max(5vw,16px)}
+nav .wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font:700 18px "Chakra Petch",sans-serif;color:var(--g);text-decoration:none;margin-right:auto}
+nav .links{display:flex;gap:18px;flex-wrap:wrap}
+nav .links a{color:var(--mute);text-decoration:none;font-size:14px}
+nav .links a:hover{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:1px solid var(--g2);border-radius:6px;color:var(--g);text-decoration:none;font-weight:600;font-size:14px;background:none;cursor:pointer;font-family:inherit}
+.btn.solid{background:var(--g);color:#03130a;border-color:var(--g)}
+.btn:hover{border-color:var(--g)}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:32px;align-items:center;min-height:min(88svh,820px);border-top:0}
+.hero h1{font-size:clamp(36px,4.4vw,60px)}
+.hero h1 span{display:block;color:var(--g)}
+.switch{display:inline-flex;border:1px solid var(--line);border-radius:8px;padding:4px;gap:4px;margin:22px 0 18px;background:var(--panel)}
+.switch button{min-height:40px;padding:0 18px;border:0;border-radius:5px;background:none;color:var(--mute);font:600 15px Inter,sans-serif;cursor:pointer}
+.switch button[aria-pressed=true]{background:var(--g);color:#03130a}
+.switch button:focus-visible,.btn:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+.readout{display:grid;gap:8px;max-width:440px}
+.ro{display:grid;grid-template-columns:70px minmax(0,1fr) 52px;gap:12px;align-items:center;font-size:14px}
+.ro b{font-family:"Chakra Petch";font-size:15px}
+.ro .bar{height:10px;background:var(--off);border-radius:2px;overflow:hidden}
+.ro .bar i{display:block;height:100%;background:var(--g);transition:width .5s}
+.ro.fail .bar i{background:var(--red)}
+.ro em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;font-family:"Chakra Petch"}
+.ro.fail em{color:var(--red)}
+.note{font-size:13px;color:var(--mute);margin-top:10px;max-width:440px}
+.stage{position:relative;height:clamp(360px,46vw,560px);perspective:1400px;display:grid;place-items:center}
+.cube{--s:clamp(170px,21vw,270px);width:var(--s);height:var(--s);position:relative;transform-style:preserve-3d;transform:rotateX(-28deg) rotateY(-42deg);animation:spin 16s ease-in-out infinite alternate}
+@keyframes spin{to{transform:rotateX(-28deg) rotateY(-48deg) rotateZ(1deg)}}
+@media(prefers-reduced-motion:reduce){.cube{animation:none}}
+.face{position:absolute;inset:0;background:#07100b;border:1px solid #1f3a2b;display:grid;place-items:center;transition:opacity .5s,filter .5s}
+.face svg{position:absolute;inset:8%;width:84%;height:84%}
+.face svg path{stroke:var(--g);stroke-width:7;fill:none;stroke-linecap:square;filter:drop-shadow(0 0 6px #3dff8faa);transition:stroke .5s}
+.face.off svg path{stroke:#1d2a23;filter:none}
+.face span{position:relative;font:700 clamp(18px,2.2vw,28px) "Chakra Petch";background:#050806;padding:2px 8px;border:1px solid var(--g2);color:var(--g)}
+.face.off span{color:var(--mute);border-color:var(--off);text-decoration:line-through}
+.f-front{transform:translateZ(calc(var(--s)/2))}
+.f-right{transform:rotateY(90deg) translateZ(calc(var(--s)/2))}
+.f-top{transform:rotateX(90deg) translateZ(calc(var(--s)/2))}
+.f-back{transform:rotateY(180deg) translateZ(calc(var(--s)/2))}
+.f-left{transform:rotateY(-90deg) translateZ(calc(var(--s)/2))}
+.f-bot{transform:rotateX(-90deg) translateZ(calc(var(--s)/2))}
+.tag{position:absolute;font-size:13px;color:var(--mute);max-width:200px}
+.tag b{display:block;color:var(--ink);font:700 15px "Chakra Petch"}
+.tag::before{content:"";position:absolute;width:9px;height:9px;border:2px solid var(--g);border-radius:50%;box-shadow:0 0 8px var(--g)}
+.t1{left:0;top:10%}.t1::before{right:-18px;top:6px}
+.t2{right:0;bottom:8%;text-align:right}.t2::before{left:-18px;top:6px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:20px}
+.card p{color:var(--mute);font-size:15px;margin:0}
+.big{font:700 clamp(30px,4vw,44px) "Chakra Petch";color:var(--g);line-height:1;margin-bottom:6px;white-space:nowrap}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:26px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.steps div{padding:18px;border-right:1px solid var(--line);background:var(--panel)}
+.steps div:last-child{border-right:0}
+.steps small{color:var(--g);font:700 13px "Chakra Petch"}
+.steps p{font-size:14px;color:var(--mute);margin:0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{color:var(--mute);font-weight:500;font-size:13px}
+td{font-variant-numeric:tabular-nums}
+tr.hi td{color:var(--g);font-weight:600}
+td.low{color:var(--red)}
+.chart{display:grid;gap:22px}
+.cond h3{font-size:16px;color:var(--mute);margin-bottom:8px}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr) 54px;gap:12px;align-items:center;font-size:14px;margin-bottom:6px}
+.row .bar{height:16px;background:#0d1611;border-radius:2px}
+.row .bar i{display:block;height:100%;background:var(--g2);border-radius:2px}
+.row.ml .bar i{background:var(--g)}
+.row.low .bar i{background:var(--red)}
+.row em{font-style:normal;text-align:right;font-family:"Chakra Petch";font-variant-numeric:tabular-nums}
+.comp td,.comp th{text-align:left;white-space:normal}
+ul.clean{margin:0;padding-left:18px;color:var(--mute)}
+ul.clean li{margin-bottom:8px}
+ul.clean b{color:var(--ink);font-weight:600}
+.dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+ol.setup{margin:0;padding-left:20px;color:var(--mute)}
+ol.setup li{margin-bottom:10px}
+ol.setup b{color:var(--ink)}
+.refs{font-size:14px;color:var(--mute);columns:2;column-gap:32px}
+.refs li{margin-bottom:8px;break-inside:avoid}
+footer{padding:28px max(5vw,16px);border-top:1px solid var(--line);color:var(--mute);font-size:13px}
+.keys{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));font-size:12px;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr);min-height:0}.hero .stage{order:-1;height:340px}.grid3{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.steps div:nth-child(2){border-right:0}.steps div:nth-child(-n+2){border-bottom:1px solid var(--line)}.tag{display:none}.keys{display:none}}
+@media(max-width:700px){.grid2,.dl{grid-template-columns:minmax(0,1fr)}.refs{columns:1}nav .links{display:none}.row{grid-template-columns:96px minmax(0,1fr) 44px}table{font-size:13px}th,td{padding:7px 5px}}
+</style>
+</head>
+<body>
+
+<canvas id="bgfx" aria-hidden="true"></canvas>
+<nav><div class="wrap">
+<a class="brand" href="#top"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9a13 13 0 0 1 18 0M6 12.5a8.5 8.5 0 0 1 12 0M9.2 16a4 4 0 0 1 5.6 0" stroke="#3dff8f" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="12" cy="19.5" r="1.6" fill="#3dff8f"/></svg>NetScreen</a>
+<div class="links"><a href="#how">How it works</a><a href="#results">Results</a><a href="#auto">Auto mode</a><a href="#compat">Compatibility</a><a href="#limits">Limits</a><a href="#team">Team</a></div>
+<a class="btn solid" href="#download">Download</a>
+</div></nav>
+
+<section class="band hero" id="top"><div>
+<h1>Encryption hides the names. <span>Not the behaviour.</span></h1>
+<p class="lede" style="margin-top:18px">NetScreen tells which app a phone is using from the size and timing of its encrypted packets. It never reads content. We compared it with name-based detection on our own recordings from five phones.</p>
+<div class="switch" role="group" aria-label="Network condition">
+<button data-c="plain" aria-pressed="true">Plain</button><button data-c="doh" aria-pressed="false">Encrypted DNS</button><button data-c="vpn" aria-pressed="false">VPN</button>
+</div>
+<div class="readout" id="readout"></div>
+<p class="note" id="cnote"></p>
+</div>
+<div class="stage" aria-hidden="true">
+<div class="tag t1"><b>/ names</b>DNS and SNI read the site name the phone asks for</div>
+<div class="cube" id="cube">
+<div class="face f-front" data-m="dns"><svg viewBox="0 0 100 100"><path d="M10 10h40v20H30v20h40V20M80 10v40M10 50v40h30V70h20v20h30V60H70"/></svg><span>DNS</span></div>
+<div class="face f-right" data-m="sni"><svg viewBox="0 0 100 100"><path d="M10 30h30V10M60 10v30h30M10 50h50v20H30v20M80 50v40H50M10 70v20"/></svg><span>SNI</span></div>
+<div class="face f-top" data-m="ml"><svg viewBox="0 0 100 100"><path d="M10 10v30h20V20h30v40H20v30M80 10v20H70M40 70h50M70 50v40"/></svg><span>ML</span></div>
+<div class="face f-back"></div><div class="face f-left"></div><div class="face f-bot"></div>
+</div>
+<div class="tag t2"><b>/ shape</b>ML looks only at packet sizes and timing</div>
+</div></section>
+
+<section class="band" id="how"><div class="wrap">
+<h2>How it works</h2>
+<p class="lede">Phones connect to a laptop's Mobile Hotspot. The laptop sees every packet's size, direction and time, and the names that are still visible.</p>
+<div class="steps">
+<div><small>1 · Capture</small><h3>Hotspot</h3><p>Npcap records each phone's traffic by its IP. No payload is kept.</p></div>
+<div><small>2 · Window</small><h3>10 seconds</h3><p>Traffic is cut into 10 s windows, 31 numbers each: sizes, gaps, bursts, upload/download ratio.</p></div>
+<div><small>3 · Classify</small><h3>Random Forest</h3><p>400 trees vote: YouTube, TikTok, Instagram, WhatsApp, Clash Royale or idle.</p></div>
+<div><small>4 · Compare</small><h3>DNS · SNI · ML</h3><p>The same windows are labelled from DNS names and TLS SNI names, as networks do today.</p></div>
+</div>
+<div class="grid3" style="margin-top:28px">
+<div class="card"><div class="big">79</div><p>sessions used, out of 86 recorded. 7 were dropped after a data check (mixed apps, an update download, a 2-minute file).</p></div>
+<div class="card"><div class="big">3,928</div><p>ten-second windows, about 11 hours, from 4 iPhones and 1 Samsung (Android).</p></div>
+<div class="card"><div class="big">3 × 6</div><p>conditions × apps: plain, encrypted DNS (DoH, or DoT on Android), Cloudflare WARP VPN.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="results"><div class="wrap grid2">
+<div>
+<h2>Under VPN, names vanish. Shape still works.</h2>
+<p class="lede">Accuracy per 10-second window, 5-fold cross-validation grouped by session, so no recording is in both training and test. ML numbers are the mean of 5 seeds.</p>
+<div class="scroll"><table>
+<thead><tr><th>Method</th><th>Plain</th><th>Enc. DNS</th><th>VPN</th></tr></thead>
+<tbody>
+<tr><td>DNS names</td><td>.900</td><td class="low">.145</td><td class="low">.137</td></tr>
+<tr><td>SNI names</td><td>.895</td><td>.879</td><td class="low">.137</td></tr>
+<tr><td>ML, trained on plain only</td><td>.870</td><td>.870</td><td class="low">.284</td></tr>
+<tr class="hi"><td>ML, trained on all conditions</td><td>.888</td><td>.842</td><td>.678</td></tr>
+</tbody></table></div>
+<p class="note" style="max-width:none">± over seeds: .006 plain, .024 enc. DNS, .041 VPN. DNS and SNI here use names from the whole session; with only the last 60 s, as a live tool would, they fall to .632 and .533 on plain.</p>
+</div>
+<div class="chart" id="chart"></div>
+</div></section>
+
+<section class="band" id="auto"><div class="wrap">
+<h2>Auto mode: use the best signal in each window</h2>
+<p class="lede">ML decides when it is sure (confidence ≥ 0.8, 86% of windows). Otherwise a recent DNS name is used, then an SNI name, then ML. A separate detector shows the phone's mode.</p>
+<div class="grid3" style="margin-top:22px">
+<div class="card"><div class="big">.850</div><p>Auto accuracy over all conditions, against .822 for ML alone. Plain .922, encrypted DNS .888, VPN .678.</p></div>
+<div class="card"><div class="big">.897</div><p>when apps are grouped by kind (video, messaging, gaming, idle). Under VPN: .820, most errors are video apps mixed with each other.</p></div>
+<div class="card"><div class="big">.890</div><p>mode detection (plain / encrypted DNS / VPN), median 70 s to the right mode. Rules were designed on this data, so this is optimistic.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="phones"><div class="wrap grid2">
+<div><h2>A new iPhone is fine. A new OS is harder.</h2>
+<p class="lede">Leave one phone out, train on the other four, test on it (plain traffic).</p>
+<p>Average over phones .795 ± .103. The single Android phone is lowest at .662: the model trained on iPhones has not seen how Android apps behave. With one Android device we cannot tell an OS effect from a device effect.</p></div>
+<div class="chart" id="lopo"></div>
+</div></section>
+
+<section class="band" id="compat"><div class="wrap">
+<h2>Compatibility</h2>
+<div class="scroll"><table class="comp">
+<thead><tr><th>Part</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>Computer</td><td>Windows 10/11 with Npcap for live capture. Replay of recordings also on Linux and macOS.</td></tr>
+<tr><td>Phones</td><td>Any phone on the laptop's hotspot is seen. Tested on 4 iPhones and 1 Samsung; lower accuracy on Android.</td></tr>
+<tr><td>Apps</td><td>YouTube, social media (TikTok, Instagram), WhatsApp, Clash Royale, idle. Other apps fall into the closest class.</td></tr>
+<tr><td>Encrypted DNS</td><td>Tested with the 1.1.1.1 app (DoH) and Android Private DNS (DoT).</td></tr>
+<tr><td>VPN</td><td>Tested with Cloudflare WARP only.</td></tr>
+<tr><td>Network</td><td>Only phones on this laptop's hotspot. Mobile data and other Wi-Fi are not visible.</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="limits"><div class="wrap grid2">
+<div><h2>Limitations</h2><ul class="clean">
+<li><b>Small, controlled data.</b> 79 sessions, one app at a time; WhatsApp has only 8 sessions.</li>
+<li><b>One Android phone</b> and one VPN product.</li>
+<li><b>Traffic is not screen time.</b> Background downloads count; a paused video looks idle.</li>
+<li><b>Video apps under VPN</b> are told apart at only .5 to .7.</li>
+</ul></div>
+<div><h2>Future work</h2><ul class="clean">
+<li><b>More devices</b>, especially Android, to separate OS from device effects.</li>
+<li><b>Several apps at once</b>, such as music during a game.</li>
+<li><b>Encrypted Client Hello (RFC 9849)</b> will hide SNI too; test the model under it.</li>
+<li><b>Other VPNs</b> (WireGuard, OpenVPN) and longer context or FlowPic-style CNNs for video apps.</li>
+</ul></div>
+</div></section>
+
+<section class="band" id="download"><div class="wrap dl">
+<div><h2>Download</h2>
+<p class="lede">A desktop app with a live dashboard per phone: current app, traffic, time per app, limits and a replay mode. Everything stays on your computer.</p>
+<p><span class="btn" aria-disabled="true" style="opacity:.6;cursor:default">Windows installer · in progress</span></p>
+<p class="note" style="max-width:none">Only monitor devices you own or have permission to monitor.</p></div>
+<ol class="setup">
+<li><b>Install Npcap</b> from npcap.com with the default options.</li>
+<li><b>Turn on Mobile hotspot</b> in Windows settings and connect your phone.</li>
+<li><b>Open NetScreen</b> and press Start monitoring, or play a demo recording.</li>
+</ol>
+</div></section>
+
+<section class="band" id="team"><div class="wrap grid2">
+<div><h2>Team</h2>
+<p class="lede">ECE 422 term project, New Jersey Institute of Technology, Fall 2026.</p>
+<p>Dorukhan Cakir · Asmar Hasanova · Yusuf Bilal Cetinkaya · Semih Karaismailoglu</p>
+<p><a href="https://github.com/Khan-Doruk/net_screen">Code on GitHub</a></p></div>
+<div><h3>References</h3><ol class="refs">
+<li>Draper-Gil et al., Encrypted and VPN traffic with time-related features, ICISSP 2016</li>
+<li>Taylor et al., AppScanner, IEEE EuroS&amp;P 2016; IEEE TIFS 2018</li>
+<li>Schuster, Shmatikov, Tromer, Beauty and the Burst, USENIX Security 2017</li>
+<li>Shapira, Shavitt, FlowPic, IEEE INFOCOM Workshops 2019</li>
+<li>Lotfollahi et al., Deep Packet, Soft Computing 2020</li>
+<li>Jacobs et al., AI/ML for Network Security: The Emperor has no Clothes, ACM CCS 2022</li>
+<li>Probst, Wright, Boulesteix, Hyperparameters and tuning for random forest, WIREs DMKD 2019</li>
+<li>RFC 8484 (DoH), RFC 9000 (QUIC), RFC 9849 (Encrypted Client Hello)</li>
+</ol></div>
+</div></section>
+
+<footer><div class="wrap">NetScreen · ECE 422, NJIT · All results from our own recordings; see the repository for code and data notes.</div></footer>
+<div class="keys">← → or ↑ ↓ to move between sections</div>
+
+<script>
+{
+const R={plain:{dns:.900,sni:.895,ml:.888,note:"All three work when names are visible."},
+doh:{dns:.145,sni:.879,ml:.842,note:"Encrypted DNS hides the lookup. SNI still leaks the name."},
+vpn:{dns:.137,sni:.137,ml:.678,note:"One encrypted tunnel: no names left. DNS and SNI only get idle windows right."}};
+const names={dns:"DNS",sni:"SNI",ml:"ML"};
+const ro=document.getElementById("readout"),cn=document.getElementById("cnote"),cube=document.getElementById("cube");
+function setC(c){
+  document.querySelectorAll(".switch button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===c));
+  ro.innerHTML=["dns","sni","ml"].map(m=>{const v=R[c][m],f=v<.3;return `<div class="ro${f?" fail":""}"><b>${names[m]}</b><span class="bar"><i style="width:${v*100}%"></i></span><em>${v.toFixed(3).slice(1)}</em></div>`}).join("");
+  cn.textContent=R[c].note;
+  cube.querySelectorAll("[data-m]").forEach(f=>f.classList.toggle("off",R[c][f.dataset.m]<.3));
+}
+document.querySelectorAll(".switch button").forEach(b=>b.addEventListener("click",()=>setC(b.dataset.c)));
+setC("plain");
+
+const conds=[["Plain",[["DNS",.900],["SNI",.895],["ML",.888],["Auto",.922]]],["Encrypted DNS",[["DNS",.145],["SNI",.879],["ML",.842],["Auto",.888]]],["VPN",[["DNS",.137],["SNI",.137],["ML",.678],["Auto",.678]]]];
+document.getElementById("chart").innerHTML=conds.map(([t,rows])=>`<div class="cond"><h3>${t}</h3>${rows.map(([n,v])=>`<div class="row${n==="ML"||n==="Auto"?" ml":""}${v<.3?" low":""}"><span>${n}</span><span class="bar"><i style="width:${v*100}%"></i></span><em>${v.toFixed(3).slice(1)}</em></div>`).join("")}</div>`).join("");
+
+const lopo=[["Unseen iPhones (avg)",.828],["Samsung (Android)",.662],["All phones (avg)",.795]];
+document.getElementById("lopo").innerHTML=`<div class="cond"><h3>Accuracy on a phone left out of training</h3>${lopo.map(([n,v])=>`<div class="row ml"><span>${n}</span><span class="bar"><i style="width:${v*100}%"></i></span><em>${v.toFixed(3).slice(1)}</em></div>`).join("")}</div>`;
+
+
+const cv=document.getElementById("bgfx"),cx=cv.getContext("2d");
+let W=0,H=0,lanes=[],pk=[];
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
+  lanes=[];const n=Math.round(H/70);for(let i=0;i<n;i++)lanes.push({y:(i+.5)*H/n+(i%2?8:-8),dir:i%2?-1:1,sp:.4+((i*37)%10)/14});
+  pk=[];for(let i=0;i<Math.round(W*H/26000);i++)pk.push(newPk(true));}
+function newPk(any){const l=lanes[(Math.random()*lanes.length)|0];const big=Math.random()<.35;
+  return{l,x:any?Math.random()*W:(l.dir>0?-40:W+40),len:big?26+Math.random()*30:4+Math.random()*6,a:big?.4:.22};}
+const still=matchMedia("(prefers-reduced-motion: reduce)");
+function frame(){cx.clearRect(0,0,W,H);
+  cx.strokeStyle="rgba(61,255,143,.035)";cx.lineWidth=1;for(const l of lanes){cx.beginPath();cx.moveTo(0,l.y);cx.lineTo(W,l.y);cx.stroke();}
+  for(const p of pk){if(!still.matches)p.x+=p.l.dir*p.l.sp*(p.len>20?1.6:1);
+    cx.fillStyle=`rgba(61,255,143,${p.a*.35})`;cx.fillRect(p.x-(p.l.dir>0?p.len*2:0),p.l.y-1,p.len*2,2);
+    cx.fillStyle=`rgba(61,255,143,${p.a})`;cx.fillRect(p.x,p.l.y-2,p.len,4);
+    if(p.x<-80||p.x>W+80)Object.assign(p,newPk(false));}
+  if(!still.matches)requestAnimationFrame(frame);}
+size();addEventListener("resize",size);frame();
+
+const secs=[...document.querySelectorAll("section.band")];
+addEventListener("keydown",e=>{
+  if(e.target.closest("input,textarea,button"))return;
+  const k=e.key;let d=0;
+  if(k==="ArrowDown"||k==="ArrowRight"||k==="PageDown")d=1;
+  if(k==="ArrowUp"||k==="ArrowLeft"||k==="PageUp")d=-1;
+  if(!d)return;e.preventDefault();
+  const y=scrollY+80;let i=secs.findIndex(s=>s.offsetTop>y)-1;if(i<-1)i=secs.length-1;if(i<0)i=0;
+  const n=Math.max(0,Math.min(secs.length-1,i+d));secs[n].scrollIntoView({behavior:"smooth"});
+});
+}
+</script>
+</body>
+</html>
