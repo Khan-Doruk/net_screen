@@ -1,0 +1,7 @@
+# NetScreen desktop app (python app/netscreen_app.py)
+numpy
+pandas
+dpkt
+scikit-learn
+joblib
+matplotlib   # models/netscreen.py imports it at the top
