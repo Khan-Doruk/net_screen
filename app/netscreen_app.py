@@ -38,7 +38,11 @@ def data_dir():
 def log_to_file():
     """The installed app has no console: keep what it prints in netscreen.log in data_dir()."""
     if sys.stdout is None or sys.stderr is None:
-        log = open(data_dir() / "netscreen.log", "w", buffering=1, encoding="utf-8")
+        path = data_dir() / "netscreen.log"
+        # append, so a second start does not wipe the log of the one that runs; start over past 1 MB
+        mode = "a" if path.exists() and path.stat().st_size < 1_000_000 else "w"
+        log = open(path, mode, buffering=1, encoding="utf-8")
+        print(f"--- {time.strftime('%Y-%m-%d %H:%M:%S')}", file=log)
         sys.stdout = sys.stdout or log
         sys.stderr = sys.stderr or log
 
@@ -110,10 +114,19 @@ def main():
     try:
         server = serve(app, args.port)
     except OSError:
-        print(f"NetScreen is already running at {url}")
-        if not args.no_browser and not show_running_window():
-            webbrowser.open(url)
-        return
+        if not args.no_browser and show_running_window():
+            print("NetScreen is already open: brought its window to the front.")
+            return
+        if args.no_browser or args.browser:
+            print(f"Port {args.port} is taken, maybe by NetScreen that is already running: {url}")
+            if args.browser:
+                webbrowser.open(url)
+            return
+        # Taken by something with no NetScreen window (another program, or NetScreen started
+        # with --no-browser): run on a free port, still in our own window, never in the browser.
+        server = serve(app, 0)
+        url = f"http://127.0.0.1:{server.server_address[1]}/"
+        print(f"Port {args.port} is taken; using {url}")
 
     if args.replay:
         app.start_replay(args.replay, args.speed)
