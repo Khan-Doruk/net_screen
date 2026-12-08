@@ -14,7 +14,7 @@
    COLOUR pure black, pale green-white ink, phosphor #00ff41, alarm red
    TYPE JetBrains Mono 800 display + JetBrains Mono text (as in the app)
    LAYOUT laptop: short title + switch left, cube right; phone: cube, title, switch */
-:root{color-scheme:dark;--bg:#000;--panel:#040b06;--line:#123d1f;--ink:#d2ffdc;--mute:#7fe39a;--faint:#3a8f55;--g:#00ff41;--off:#0f2216;--red:#ff3b3b}
+:root{color-scheme:dark;--bg:#000;--panel:#040b06;--line:#123d1f;--ink:#f4f7f5;--mute:#c3cdc7;--faint:#8b978f;--g:#00ff41;--off:#0f2216;--red:#ff3b3b}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "JetBrains Mono",ui-monospace,Consolas,monospace;overflow-x:clip}
@@ -38,37 +38,39 @@ nav .links a:hover{color:var(--g)}
 .btn.solid{background:var(--g);color:#000}
 .btn:focus-visible,.sw button:focus-visible{outline:2px solid var(--g);outline-offset:3px}
 .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center;min-height:min(80svh,720px)}
-.hero h1{font-size:clamp(34px,4.6vw,58px)}
+.hero h1{font-size:clamp(34px,4.6vw,58px);color:#fff}
 .hero h1 span{color:var(--g);display:block;text-shadow:0 0 24px #00ff4166}
 .sw{display:inline-flex;border:1px solid var(--line);border-radius:6px;padding:4px;gap:4px;background:var(--panel);margin-bottom:22px;flex-wrap:wrap}
 .sw button{min-height:42px;padding:0 16px;border:0;border-radius:3px;background:none;color:var(--mute);font-weight:700;font-size:14px;font-family:inherit;cursor:pointer}
 .sw button[aria-pressed=true]{background:var(--g);color:#000}
-.meter{display:grid;grid-template-columns:52px minmax(0,1fr) 58px;gap:14px;align-items:center;margin-bottom:10px;max-width:460px}
+.meter{display:grid;grid-template-columns:96px minmax(0,1fr) 58px;gap:14px;align-items:center;margin-bottom:10px;max-width:460px}
 .meter b{font-size:15px}
 .meter .t{height:12px;background:var(--off);border-radius:2px;overflow:hidden}
 .meter .t i{display:block;height:100%;background:var(--g);box-shadow:0 0 12px var(--g);transition:width .6s,background .3s}
 .meter em{font-style:normal;text-align:right;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
 .meter.x .t i{background:var(--red);box-shadow:none}
 .meter.x em{color:var(--red)}
-.stage{position:relative;height:clamp(380px,44vw,560px);perspective:1600px;display:grid;place-items:center}
+.stage{position:relative;overflow:clip;height:clamp(420px,46vw,600px);perspective:1600px;display:grid;place-items:center}
 .floor{position:absolute;left:50%;bottom:9%;width:70%;height:60px;transform:translateX(-50%);background:radial-gradient(closest-side,#00ff4140,transparent);filter:blur(6px)}
 .cube{--s:clamp(190px,22vw,280px);width:var(--s);height:var(--s);position:relative;transform-style:preserve-3d;transform:rotateX(-26deg) rotateY(-40deg);animation:float 7s ease-in-out infinite alternate}
 @keyframes float{from{transform:translateY(-8px) rotateX(-26deg) rotateY(-36deg)}to{transform:translateY(8px) rotateX(-24deg) rotateY(-48deg)}}
-.face{position:absolute;inset:0;background:linear-gradient(145deg,#06210f,#000 70%);border:1px solid #00ff4155;box-shadow:inset 0 0 40px #00ff4118;transition:opacity .5s,border-color .5s,box-shadow .5s}
-.face>svg{position:absolute;inset:0;width:100%;height:100%}
-.tr{stroke:#0b3a1c;stroke-width:3;fill:none}
-.pk{stroke:var(--g);stroke-width:3;fill:none;stroke-dasharray:10 70;animation:run 2.6s linear infinite}
-.pk.b{animation-duration:3.4s;stroke-dasharray:18 90}
-.nd{fill:#000;stroke:var(--g);stroke-width:2}
-@keyframes run{to{stroke-dashoffset:-80}}
-.lab{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-weight:800;font-size:clamp(20px,2.4vw,30px);color:var(--g);background:#000;border:1px solid var(--g);padding:4px 12px;text-shadow:0 0 12px var(--g);white-space:nowrap}
-.f-top svg.logo{inset:12% 12% 24%;width:76%;height:64%;color:var(--g);filter:drop-shadow(0 0 8px #00ff41aa)}
-.f-top .lab{top:86%;font-size:clamp(13px,1.3vw,16px);padding:2px 8px}
-.face.off{border-color:#1a2a20;box-shadow:none;background:#030604}
-.face.off .tr{stroke:#0c1a11}
-.face.off .pk{animation:none;stroke:transparent}
-.face.off .nd{stroke:#1a2a20}
-.face.off .lab{color:var(--red);border-color:var(--red);text-shadow:none;text-decoration:line-through}
+.face{position:absolute;inset:0;background:linear-gradient(145deg,#1c231e,#060807 75%);border:1px solid #2c3a30}
+.f-top{background:linear-gradient(145deg,#2a332d,#0c100d 75%)}
+.f-right{background:linear-gradient(145deg,#121714,#030403 75%)}
+.mz{position:absolute;inset:0;width:100%;height:100%}
+.mz .bv{fill:#3b4a40}
+.mz .sh{fill:#000}
+.mz .gl{fill:#00ff41;opacity:.28;transition:opacity .5s}
+.mz .ch{transition:opacity .5s;shape-rendering:crispEdges}
+.mz .dk{fill:#13201a;opacity:0;transition:opacity .5s}
+.face.off .gl,.face.off .ch{opacity:0}
+.face.off .dk{opacity:1}
+.t3{position:absolute;left:0;top:0;width:var(--s);font-weight:800;font-size:calc(var(--s)*.2);line-height:1;color:var(--ink);white-space:nowrap;transition:color .5s}
+.t3 small{display:block;font-size:.28em;font-weight:600;color:var(--mute);margin-bottom:.25em}
+.l-front{transform:translateZ(calc(var(--s)/2 + 1px)) translateY(calc(var(--s) + 10px))}
+.l-right{transform:rotateY(90deg) translateZ(calc(var(--s)/2 + 1px)) translateY(calc(var(--s) + 10px)) translateX(calc(var(--s)*.35))}
+.l-top{font-size:calc(var(--s)*.14);height:var(--s);transform:rotateX(90deg) translateZ(calc(var(--s)/2 + 1px)) translateY(-1.7em)}
+.t3.off{color:var(--red);text-decoration:line-through}
 .f-front{transform:translateZ(calc(var(--s)/2))}
 .f-right{transform:rotateY(90deg) translateZ(calc(var(--s)/2))}
 .f-top{transform:rotateX(90deg) translateZ(calc(var(--s)/2))}
@@ -76,23 +78,50 @@ nav .links a:hover{color:var(--g)}
 .f-left{transform:rotateY(-90deg) translateZ(calc(var(--s)/2))}
 .f-bot{transform:rotateX(-90deg) translateZ(calc(var(--s)/2))}
 @media(prefers-reduced-motion:reduce){.cube,.pk{animation:none}}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:12px}
-.stat{border:1px solid var(--line);background:var(--panel);padding:18px;border-radius:6px}
-.n{font-size:clamp(30px,4vw,46px);font-weight:800;color:var(--g);line-height:1;white-space:nowrap;text-shadow:0 0 18px #00ff4155}
-.stat span{display:block;color:var(--mute);font-size:14px;margin-top:8px}
-.res{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
-.cond{border:1px solid var(--line);background:var(--panel);border-radius:6px;padding:18px}
-.cond h3{font-size:16px;margin:0 0 14px;color:var(--mute)}
-.cond .meter{grid-template-columns:48px minmax(0,1fr) 50px;margin-bottom:8px}
-.cond .meter em{font-size:15px}
+.scroll{overflow-x:auto}
+.cmp{border-collapse:collapse;width:100%}
+.cmp th{font-weight:600;color:var(--mute);font-size:14px;text-align:left;padding:0 18px 14px 0;border-bottom:1px solid var(--line)}
+.cmp td{padding:18px 18px 18px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.cmp td:first-child{width:30%}
+.cmp .who{font-weight:800;font-size:18px}
+.cmp .how{display:block;color:var(--faint);font-size:13px;margin-top:2px}
+.cmp tr.us .who{color:var(--g)}
+.cmp .v{font-weight:800;font-size:clamp(24px,3vw,36px);line-height:1;font-variant-numeric:tabular-nums}
+.cmp .v.x{color:var(--red)}
+.cmp tr.us .v{color:var(--g);text-shadow:0 0 16px #00ff4166}
+.cmp .ln{display:block;height:3px;background:var(--off);margin-top:10px;max-width:180px}
+.cmp .ln i{display:block;height:100%;background:var(--ink)}
+.cmp .x .ln i,.cmp .v.x+.ln i{background:var(--red)}
+.cmp tr.us .ln i{background:var(--g)}
+.facts{margin-top:28px;color:var(--mute);font-size:16px}
+.facts b{color:var(--ink);font-size:22px}
+.facts i{font-style:normal;color:var(--faint);margin:0 8px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.pick button{min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:4px;background:none;color:var(--mute);font:700 14px inherit;font-family:inherit;cursor:pointer}
+.pick button[aria-pressed=true]{border-color:var(--g);color:var(--g);box-shadow:0 0 14px #00ff4133}
+.pick button:focus-visible{outline:2px solid var(--g);outline-offset:3px}
+#tree{width:100%;min-width:640px;height:auto;display:block}
+#tree .e{fill:none;stroke:#2a3a30;stroke-width:2;transition:stroke .35s}
+#tree .e.on{stroke:var(--g)}
+#tree .q rect{fill:#070d09;stroke:#2a3a30;stroke-width:1.5;transition:stroke .35s}
+#tree .q.on rect{stroke:var(--g)}
+#tree .q text{fill:var(--ink);font:700 15px "JetBrains Mono",monospace;text-anchor:middle}
+#tree .q text.d{fill:var(--faint);font-weight:400;font-size:12px}
+#tree .lf rect{fill:#08140c;stroke:#1d4a2b;stroke-width:1.5;transition:fill .35s,stroke .35s}
+#tree .lf text{fill:var(--mute);font:700 14px "JetBrains Mono",monospace;text-anchor:middle}
+#tree .lf.on rect{fill:var(--g);stroke:var(--g)}
+#tree .lf.on text{fill:#000}
+#tree .yn{fill:var(--faint);font:12px "JetBrains Mono",monospace;text-anchor:middle}
+#tree .tok{fill:var(--g)}
+.foot{color:var(--faint);font-size:13px;margin-top:12px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;align-items:start}
 ul.l{list-style:none;margin:0;padding:0}
 ul.l li{padding:10px 0;border-bottom:1px solid var(--line)}
 ul.l li::before{content:"> ";color:var(--g)}
 ul.l b{color:var(--g);display:inline-block;min-width:6.5em}
 footer{padding:26px max(5vw,16px);border-top:1px solid var(--line);color:var(--faint);font-size:13px}
-@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr);min-height:0}.stage{order:-1;height:360px}.res{grid-template-columns:minmax(0,1fr)}nav .links{display:none}}
-@media(max-width:640px){.two{grid-template-columns:minmax(0,1fr);gap:24px}}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr);min-height:0}.stage{order:-1;height:360px}nav .links{display:none}}
+@media(max-width:640px){.cmp td,.cmp th{padding-right:8px}.cmp .how{display:none}.cmp .who{font-size:14px}.cmp .v{font-size:20px}.cmp th{font-size:12px}.facts{font-size:14px}.two{grid-template-columns:minmax(0,1fr);gap:24px}}
 </style>
 </head>
 <body>
@@ -100,7 +129,7 @@ footer{padding:26px max(5vw,16px);border-top:1px solid var(--line);color:var(--f
 <canvas id="bgfx" aria-hidden="true"></canvas>
 <nav><div class="wrap">
 <a class="brand" href="#top"><svg class="mark" data-compact viewBox="0 18 100 80" aria-hidden="true"></svg>NetScreen</a>
-<div class="links"><a href="#results">Results</a><a href="#info">Compatibility</a><a href="#team">Team</a><a href="https://github.com/Khan-Doruk/net_screen">GitHub</a></div>
+<div class="links"><a href="#how">How</a><a href="#results">Results</a><a href="#info">Compatibility</a><a href="#team">Team</a><a href="https://github.com/Khan-Doruk/net_screen">GitHub</a></div>
 <a class="btn solid" href="#download">Download</a>
 </div></nav>
 
@@ -112,23 +141,31 @@ footer{padding:26px max(5vw,16px);border-top:1px solid var(--line);color:var(--f
 </div>
 <div class="stage" aria-hidden="true"><div class="floor"></div>
 <div class="cube" id="cube">
-<div class="face f-front" data-m="dns"><svg viewBox="0 0 100 100"><path class="tr" d="M8 20h30v25h25V10M92 35H70v30H40v27M8 70h22v22"/><path class="pk" d="M8 20h30v25h25V10M92 35H70v30H40v27M8 70h22v22"/><circle class="nd" cx="38" cy="20" r="2.6"/><circle class="nd" cx="70" cy="65" r="2.6"/><circle class="nd" cx="30" cy="70" r="2.6"/></svg><div class="lab">DNS</div></div>
-<div class="face f-right" data-m="sni"><svg viewBox="0 0 100 100"><path class="tr" d="M10 8v30h35V20h40M92 55H55v37M8 60h20v20h50V60"/><path class="pk b" d="M10 8v30h35V20h40M92 55H55v37M8 60h20v20h50V60"/><circle class="nd" cx="45" cy="38" r="2.6"/><circle class="nd" cx="55" cy="55" r="2.6"/><circle class="nd" cx="28" cy="80" r="2.6"/></svg><div class="lab">SNI</div></div>
-<div class="face f-top" data-m="ml"><svg viewBox="0 0 100 100"><path class="tr" d="M6 6h88v88H6z"/><path class="pk" d="M6 6h88v88H6z"/></svg><svg class="logo mark" viewBox="0 18 100 80"></svg><div class="lab">ML</div></div>
+<div class="face f-front" data-m="dns"><svg class="mz" data-seed="7" viewBox="0 0 100 100"></svg></div>
+<div class="face f-right" data-m="sni"><svg class="mz" data-seed="23" viewBox="0 0 100 100"></svg></div>
+<div class="face f-top" data-m="ml"><svg class="mz" data-seed="41" viewBox="0 0 100 100"></svg></div>
+<div class="t3 l-front" data-m="dns"><small>/ names</small>DNS</div>
+<div class="t3 l-right" data-m="sni"><small>/ handshake</small>SNI</div>
+<div class="t3 l-top" data-m="ml"><small>/ packet shape</small>NetScreen</div>
 <div class="face f-back"></div><div class="face f-left"></div><div class="face f-bot"></div>
 </div></div>
 </div></section>
 
 <section class="band" id="results"><div class="wrap">
 <h2>VPN blinds name-based detection</h2>
-<p class="sub">Accuracy on recordings the model never saw.</p>
-<div class="res" id="res"></div>
-<div class="stats" style="margin-top:16px">
-<div class="stat"><div class="n">5</div><span>phones</span></div>
-<div class="stat"><div class="n">79</div><span>recordings</span></div>
-<div class="stat"><div class="n">6</div><span>apps</span></div>
-<div class="stat"><div class="n">.890</div><span>VPN / DoH detection</span></div>
+<p class="sub">How often each method names the right app, on recordings the model never saw.</p>
+<div class="scroll"><table class="cmp" id="res"></table></div>
+<p class="facts"><b>5</b> phones <i>/</i> <b>79</b> recordings <i>/</i> <b>6</b> apps <i>/</i> spots VPN or encrypted DNS <b>89%</b> of the time</p>
+</div></section>
+
+<section class="band" id="how"><div class="wrap">
+<h2>How it decides</h2>
+<p class="sub">Every 10 seconds the app turns a phone's traffic into 31 numbers and asks a forest of decision trees. Pick an app to follow its path.</p>
+<div class="pick" role="group" aria-label="Example window">
+<button data-ex="idle">Idle</button><button data-ex="gaming" aria-pressed="true">Gaming</button><button data-ex="messaging">WhatsApp</button><button data-ex="yt">YouTube</button><button data-ex="tiktok">TikTok</button>
 </div>
+<div class="scroll"><svg id="tree" viewBox="0 0 800 400" role="img" aria-label="One simplified decision tree"></svg></div>
+<p class="foot">One simplified tree: with only four questions it cannot tell YouTube from Instagram. The real model has 400 trees, about 19 questions deep, and they vote.</p>
 </div></section>
 
 <section class="band" id="info"><div class="wrap two">
@@ -171,15 +208,33 @@ document.querySelectorAll("svg.mark").forEach((s,i)=>{s.innerHTML=s.hasAttribute
  ?`<path d="${arc(RN)}" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>${bars(8,6.5)}<path d="${arc(RS)}" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><circle cx="${CX}" cy="${CY}" r="8" fill="currentColor"/>`
  :`${ring("rn"+i,RN,13,"NET")}${bars(0,3.4)}${ring("rs"+i,RS,15,"SCREEN")}<circle cx="${CX}" cy="${CY}" r="6" fill="currentColor"/>`});
 
+
+// labyrinth faces: seeded depth-first maze, drawn as lit channels cut into dark walls
+document.querySelectorAll("svg.mz").forEach((sv,fi)=>{
+  let sd=+sv.dataset.seed;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+  const N=7,c=100/N,w=c*.4,o=(c-w)/2,seen=new Set(),rects=[];
+  const cell=(x,y)=>rects.push([x*c+o,y*c+o,w,w]);
+  const link=(x,y,dx,dy)=>rects.push(dx?[Math.min(x,x+dx)*c+o+w-.4,y*c+o,c-w+.8,w]:[x*c+o,Math.min(y,y+dy)*c+o+w-.4,w,c-w+.8]);
+  const st=[[(rnd()*N)|0,(rnd()*N)|0]];seen.add(st[0]+"");cell(...st[0]);
+  while(st.length){const[x,y]=st[st.length-1];const nb=[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>{const a=x+dx,b=y+dy;return a>=0&&b>=0&&a<N&&b<N&&!seen.has(a+","+b)});
+    if(!nb.length){st.pop();continue}const[dx,dy]=nb[(rnd()*nb.length)|0];link(x,y,dx,dy);seen.add((x+dx)+","+(y+dy));cell(x+dx,y+dy);st.push([x+dx,y+dy])}
+  const rc=(r,cls,d=0,g=0)=>`<rect class="${cls}" x="${(r[0]+d-g).toFixed(2)}" y="${(r[1]+d-g).toFixed(2)}" width="${(r[2]+2*g).toFixed(2)}" height="${(r[3]+2*g).toFixed(2)}"/>`;
+  const gid="chg"+fi;
+  sv.innerHTML=`<defs><linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="100"><stop offset="0" stop-color="#8dffad"/><stop offset=".45" stop-color="#00ff41"/><stop offset="1" stop-color="#00a82b"/></linearGradient></defs>`
+   +`<g class="bv">`+rects.map(r=>rc(r,"",-.9)).join("")+`</g><g class="sh">`+rects.map(r=>rc(r,"",1.1)).join("")+`</g>`
+   +`<g class="gl">`+rects.map(r=>rc(r,"",0,1.6)).join("")+`</g>`+`<g class="ch" fill="url(#${gid})">`+rects.map(r=>rc(r,"")).join("")+`</g>`+`<g class="dk">`+rects.map(r=>rc(r,"")).join("")+`</g>`;
+});
+
 const R={plain:{dns:.900,sni:.895,ml:.888,auto:.922},doh:{dns:.145,sni:.879,ml:.842,auto:.888},vpn:{dns:.137,sni:.137,ml:.678,auto:.678}};
-const L={dns:"DNS",sni:"SNI",ml:"ML",auto:"Auto"};
+const L={dns:"DNS",sni:"SNI",ml:"NetScreen",auto:"NetScreen"};
 const f3=v=>v.toFixed(3).slice(1);
-const meters=(c,keys)=>keys.map(k=>{const v=R[c][k];return`<div class="meter${v<.3?" x":""}"><b>${L[k]}</b><span class="t"><i style="width:${v*100}%"></i></span><em>${f3(v)}</em></div>`}).join("");
+const meters=(c,keys)=>keys.map(k=>{const v=R[c][k];return`<div class="meter${v<.3?" x":""}"><b>${L[k]}</b><span class="t"><i style="width:${v*100}%"></i></span><em>${Math.round(v*100)}%</em></div>`}).join("");
 const hm=document.getElementById("hero-m"),cube=document.getElementById("cube");
-function setC(c){document.querySelectorAll(".sw button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===c));hm.innerHTML=meters(c,["dns","sni","ml"]);cube.querySelectorAll("[data-m]").forEach(f=>f.classList.toggle("off",R[c][f.dataset.m]<.3))}
+function setC(c){document.querySelectorAll(".sw button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===c));hm.innerHTML=meters(c,["dns","sni","auto"]);cube.querySelectorAll("[data-m]").forEach(f=>f.classList.toggle("off",R[c][f.dataset.m]<.3))}
 document.querySelectorAll(".sw button").forEach(b=>b.addEventListener("click",()=>setC(b.dataset.c)));
 setC("plain");
-document.getElementById("res").innerHTML=[["plain","Plain"],["doh","Encrypted DNS"],["vpn","VPN"]].map(([c,t])=>`<div class="cond"><h3>${t}</h3>${meters(c,["dns","sni","ml","auto"])}</div>`).join("");
+const rows=[["dns","DNS names","what a network reads today"],["sni","SNI names","site name in the TLS handshake"],["auto","NetScreen","our model, from packet shape"]];
+document.getElementById("res").innerHTML=`<thead><tr><th>Method</th><th>Normal</th><th>Encrypted DNS</th><th>VPN</th></tr></thead><tbody>`+rows.map(([k,n,h])=>`<tr class="${k==="auto"?"us":""}"><td><span class="who">${n}</span><span class="how">${h}</span></td>${["plain","doh","vpn"].map(c=>{const v=R[c][k];return`<td><span class="v${v<.3?" x":""}">${Math.round(v*100)}%</span><span class="ln"><i style="width:${v*100}%"></i></span></td>`}).join("")}</tr>`).join("")+`</tbody>`;
 
 const cv=document.getElementById("bgfx"),cx=cv.getContext("2d"),still=matchMedia("(prefers-reduced-motion: reduce)");
 let W=0,H=0,lanes=[],pk=[];
@@ -187,6 +242,34 @@ const newPk=any=>{const l=lanes[(Math.random()*lanes.length)|0],big=Math.random(
 function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);lanes=[];const n=Math.round(H/64);for(let i=0;i<n;i++)lanes.push({y:(i+.5)*H/n,d:i%2?-1:1,s:.35+((i*37)%10)/16});pk=[];for(let i=0;i<Math.round(W*H/24000);i++)pk.push(newPk(true))}
 function frame(){cx.clearRect(0,0,W,H);for(const p of pk){if(!still.matches)p.x+=p.l.d*p.l.s*(p.len>20?1.7:1);cx.fillStyle=`rgba(0,255,65,${p.a*.3})`;cx.fillRect(p.l.d>0?p.x-p.len*2:p.x+p.len,p.l.y-1,p.len*2,2);cx.fillStyle=`rgba(0,255,65,${p.a})`;cx.fillRect(p.x,p.l.y-2,p.len,3);if(p.x<-100||p.x>W+100)Object.assign(p,newPk(false))}if(!still.matches)requestAnimationFrame(frame)}
 size();addEventListener("resize",size);frame();
+
+// how-it-decides tree
+{
+const T=document.getElementById("tree");
+const Q={q1:[400,46,"Is the phone sending?","upload packets > 48 bytes"],q2:[560,150,"Big download bursts?","average burst > 7 KB"],q3:[350,254,"Steady rhythm?","longest gap \u2264 0.25 s"],q4:[650,254,"Full-size packets?","\u2265 1400 bytes"]};
+const F={idle:[150,150,"Idle",130],gaming:[230,354,"Gaming",130],messaging:[410,354,"WhatsApp",130],yt:[590,354,"YouTube / Insta",170],tiktok:[740,354,"TikTok",110]};
+const E=[["q1","idle","no"],["q1","q2","yes"],["q2","q3","no"],["q2","q4","yes"],["q3","gaming","yes"],["q3","messaging","no"],["q4","yt","no"],["q4","tiktok","yes"]];
+const pos=k=>Q[k]||F[k],hq=58,hf=44;
+const path=([a,b])=>{const[x1,y1]=pos(a),[x2,y2]=pos(b);const top=y1+hq/2,bot=y2-(Q[b]?hq:hf)/2,mid=(top+bot)/2;return`M${x1+(x2<x1?-40:40)} ${top}V${mid}H${x2}V${bot}`};
+T.innerHTML=E.map((e,i)=>`<path class="e" id="e${i}" d="${path(e)}"/><text class="yn" x="${(pos(e[0])[0]+(pos(e[1])[0]<pos(e[0])[0]?-40:40)+pos(e[1])[0])/2}" y="${(pos(e[0])[1]+hq/2+pos(e[1])[1]-(Q[e[1]]?hq:hf)/2)/2-6}">${e[2]}</text>`).join("")
+ +Object.entries(Q).map(([k,[x,y,t,d]])=>`<g class="q" data-k="${k}"><rect x="${x-130}" y="${y-hq/2}" width="260" height="${hq}" rx="4"/><text x="${x}" y="${y-3}">${t}</text><text class="d" x="${x}" y="${y+16}">${d}</text></g>`).join("")
+ +Object.entries(F).map(([k,[x,y,t,w]])=>`<g class="lf" data-k="${k}"><rect x="${x-w/2}" y="${y-hf/2}" width="${w}" height="${hf}" rx="4"/><text x="${x}" y="${y+5}">${t}</text></g>`).join("")
+ +`<circle class="tok" r="6" cx="-20" cy="-20"/>`;
+const route={idle:["q1","idle"],gaming:["q1","q2","q3","gaming"],messaging:["q1","q2","q3","messaging"],yt:["q1","q2","q4","yt"],tiktok:["q1","q2","q4","tiktok"]};
+const tok=T.querySelector(".tok"),still=matchMedia("(prefers-reduced-motion: reduce)");let anim=0;
+function show(ex){
+  document.querySelectorAll(".pick button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ex===ex));
+  const r=route[ex],on=new Set();for(let i=0;i<r.length-1;i++)on.add(E.findIndex(e=>e[0]===r[i]&&e[1]===r[i+1]));
+  E.forEach((e,i)=>T.querySelector("#e"+i).classList.toggle("on",on.has(i)));
+  T.querySelectorAll("[data-k]").forEach(g=>g.classList.toggle("on",r.includes(g.dataset.k)));
+  const segs=[...on].sort((a,b)=>a-b).map(i=>T.querySelector("#e"+i)),lens=segs.map(p=>p.getTotalLength()),tot=lens.reduce((a,b)=>a+b,0);
+  cancelAnimationFrame(anim);const t0=performance.now(),dur=still.matches?1:1400;
+  const step=t=>{let d=Math.min(1,(t-t0)/dur)*tot;let i=0;while(i<segs.length-1&&d>lens[i]){d-=lens[i];i++}const pt=segs[i].getPointAtLength(Math.min(d,lens[i]));tok.setAttribute("cx",pt.x);tok.setAttribute("cy",pt.y);if(t-t0<dur)anim=requestAnimationFrame(step)};
+  anim=requestAnimationFrame(step);
+}
+document.querySelectorAll(".pick button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.ex)));
+show("gaming");
+}
 
 const secs=[...document.querySelectorAll("section.band")];
 addEventListener("keydown",e=>{if(e.target.closest("input,textarea,button"))return;let d=0;const k=e.key;if(k==="ArrowDown"||k==="ArrowRight"||k==="PageDown")d=1;if(k==="ArrowUp"||k==="ArrowLeft"||k==="PageUp")d=-1;if(!d)return;e.preventDefault();const y=scrollY+90;let i=secs.findIndex(s=>s.offsetTop>y)-1;if(i<-1)i=secs.length-1;i=Math.max(0,i);secs[Math.max(0,Math.min(secs.length-1,i+d))].scrollIntoView({behavior:"smooth"})});
