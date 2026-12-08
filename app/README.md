@@ -12,8 +12,8 @@ served on `127.0.0.1` and is not reachable from the network.
 - [Npcap](https://npcap.com) for live capture (tested with 1.90). Install it with the default
   options. Wireshark and tshark are **not** needed: the app loads Npcap's `wpcap.dll` directly.
   Replay works without Npcap.
-- The trained model, `app/model/model.joblib`, from the training side (see below). Without it
-  the app still runs and shows traffic, but unlabeled.
+- The trained model, `app/model/model.joblib` (see [Model and demo recordings](#model-and-demo-recordings)).
+  Without it the app still runs and shows traffic, but unlabeled.
 
 ## Setup
 
@@ -30,6 +30,14 @@ If PowerShell refuses to run `Activate.ps1`, allow it for this window only:
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
 ```
+
+## Model and demo recordings
+
+Neither is in git; both come from the team's Google Drive folder **NetScreen data**.
+
+- **Model:** copy `NetScreen data/claudecode run/v2/model.joblib` to `app/model/model.joblib`.
+- **Demo recordings:** copy a few `.pcapng` files from `NetScreen data/raw` into `data/raw`.
+  They are listed in the **Demo** dialog.
 
 ## Run
 
@@ -106,7 +114,6 @@ Limits and phone names are saved in `%APPDATA%\NetScreen\settings.json`
 > Python from the Microsoft Store writes `%APPDATA%` into its own sandbox, so while you run the
 > app from source with that Python the file is under
 > `%LOCALAPPDATA%\Packages\PythonSoftwareFoundation.Python.3.12_...\LocalCache\Roaming\NetScreen`.
-> The installed app uses the normal location.
 
 ## How it works
 
