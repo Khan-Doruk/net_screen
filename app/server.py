@@ -5,6 +5,7 @@ Runs on 127.0.0.1 only, so nothing is reachable from the network.
 
 import json
 import os
+import socket
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -197,7 +198,18 @@ def make_handler(app):
     return Handler
 
 
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    # On Windows SO_REUSEADDR lets a second NetScreen bind the same port without an error.
+    # Claim the port exclusively instead, so a second start fails and can open the first one.
+    allow_reuse_address = os.name != "nt"
+
+    def server_bind(self):
+        if os.name == "nt":
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 def serve(app, port):
-    server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(app))
-    server.daemon_threads = True
-    return server
+    """Raises OSError when the port is taken, for example by NetScreen that is already running."""
+    return Server(("127.0.0.1", port), make_handler(app))

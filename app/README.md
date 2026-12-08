@@ -48,7 +48,7 @@ Neither is in git; both come from the team's Google Drive folder **NetScreen dat
 python app\netscreen_app.py
 ```
 
-The dashboard opens in the browser at <http://127.0.0.1:8765/>. Press **Start monitoring** to
+The dashboard opens in its own window (served at <http://127.0.0.1:8765/>). Press **Start monitoring** to
 watch the hotspot, or **Play a demo recording instead** to play a saved recording.
 
 | Option | What it does |
@@ -60,7 +60,8 @@ watch the hotspot, or **Play a demo recording instead** to play a saved recordin
 | `--recordings <folder>` | folder listed under Replay (default `data/raw`) |
 | `--model <file>` | model to use (default `app/model/model.joblib`) |
 | `--port <n>` | dashboard port (default `8765`) |
-| `--no-browser` | do not open the browser |
+| `--browser` | open the dashboard in the default browser instead of its own window |
+| `--no-browser` | open no window, only run the server (for `npm run dev`) |
 
 Examples:
 
@@ -186,6 +187,30 @@ All on `http://127.0.0.1:8765`:
 | POST | `/api/limits` | `{"limits": {"youtube": 60}}` (minutes) |
 | POST | `/api/rename` | `{"ip": "192.168.137.23", "name": "Doruk"}` |
 | POST | `/api/reset-clocks` | `{}` |
+
+## Installer
+
+`packaging\build.ps1` builds `packaging\Output\NetScreen-Setup-<version>.exe`, a normal Windows
+setup that needs no Python on the target PC:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packaging\build.ps1 -Version 1.0.0
+```
+
+It needs the `.venv` from Setup plus `pip install pyinstaller`, [Inno Setup 6](https://jrsoftware.org/isinfo.php)
+and `app\model\model.joblib`. PyInstaller (`packaging\netscreen.spec`) puts the app, the built
+page and the model into `packaging\dist\NetScreen`, then Inno Setup (`packaging\netscreen.iss`)
+packs that folder. `-WithDemos` also packs the `.pcapng` files of `data\raw` for the Replay list.
+
+- Setup installs for the current user (no admin rights) and adds a Start menu entry.
+- Npcap is not inside the setup: its free licence does not allow redistribution. When Npcap is
+  missing, setup offers to download the official installer from npcap.com and opens it; the user
+  finishes Npcap's own wizard. Uninstalling NetScreen leaves Npcap installed.
+- NetScreen opens as its own window (pywebview on Microsoft WebView2, which Windows 10/11 has);
+  there is no console and no browser. Closing the window quits it. Starting it again while it
+  runs brings the open window to the front. What it prints goes to
+  `%LOCALAPPDATA%\NetScreen\netscreen.log`.
+- `packaging\netscreen.ico` is drawn by `packaging\make_icon.py` from the logo.
 
 ## The model file
 
