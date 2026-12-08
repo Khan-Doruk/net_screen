@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NetScreen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 14 108 88' role='img' aria-label='NetScreen'%3E%3Ctitle%3ENetScreen%3C/title%3E%3Crect x='-4' y='14' width='108' height='88' rx='16' fill='%23000'/%3E%3Cg color='%2300ff41' stroke='currentColor' stroke-width='6.5' stroke-linecap='round'%3E%3Cpath d='M33.91 74.50 A21 21 0 0 1 66.09 74.50' fill='none' stroke-width='7'/%3E%3Cline x1='26.12' y1='65.73' x2='16.10' y2='56.39'/%3E%3Cline x1='28.34' y1='59.87' x2='23.46' y2='53.54'/%3E%3Cline x1='35.09' y1='60.19' x2='27.58' y2='46.18'/%3E%3Cline x1='38.56' y1='54.39' x2='35.98' y2='46.82'/%3E%3Cline x1='44.32' y1='53.72' x2='42.77' y2='44.34'/%3E%3Cline x1='50' y1='55.65' x2='50' y2='41.35'/%3E%3Cline x1='55.80' y1='52.98' x2='57.10' y2='45.08'/%3E%3Cline x1='61.44' y1='54.39' x2='64.02' y2='46.82'/%3E%3Cline x1='64.98' y1='60.06' x2='72.35' y2='46.31'/%3E%3Cline x1='71.66' y1='59.87' x2='76.54' y2='53.54'/%3E%3Cline x1='74.39' y1='65.26' x2='83.39' y2='56.87'/%3E%3Cpath d='M4.04 49.43 A60 60 0 0 1 95.96 49.43' fill='none' stroke-width='7'/%3E%3Ccircle cx='50' cy='88' r='8' fill='currentColor' stroke='none'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: project site that doubles as the final talk; few words, big numbers
+   IDEA the NetScreen app itself: terminal green on black, same logo and colours
+   PICTURE a glowing cube, faces DNS / SNI / ML (the app logo); packets run along its traces; VPN switches faces off
+   COLOUR pure black, pale green-white ink, phosphor #00ff41, alarm red
+   TYPE JetBrains Mono 800 display + JetBrains Mono text (as in the app)
+   LAYOUT laptop: short title + switch left, cube right; phone: cube, title, switch */
+:root{color-scheme:dark;--bg:#000;--panel:#040b06;--line:#123d1f;--ink:#f4f7f5;--mute:#c3cdc7;--faint:#8b978f;--g:#00ff41;--off:#0f2216;--red:#ff3b3b}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "JetBrains Mono",ui-monospace,Consolas,monospace;overflow-x:clip}
+#bgfx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+nav,section,footer{position:relative;z-index:1}
+h1,h2{font-weight:800;letter-spacing:-.03em;line-height:1.08;margin:0}
+h2{font-size:clamp(26px,3.4vw,40px);margin-bottom:10px}
+p{margin:0 0 10px}
+a{color:var(--g)}
+.wrap{max-width:1200px;margin:0 auto}
+.band{padding-block:clamp(48px,8vw,104px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.sub{color:var(--mute);font-size:17px;margin-bottom:26px}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:#000000d9;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
+nav .wrap{display:flex;align-items:center;gap:22px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--g);text-decoration:none;margin-right:auto}
+.brand svg{width:34px;height:28px;color:var(--g);filter:drop-shadow(0 0 6px #00ff41b3)}
+.brand{text-shadow:0 0 10px #00ff418c}
+#download ul.l{align-self:end}
+.mark.big{display:block;width:200px;height:160px;margin:0 0 22px -8px;color:var(--g);overflow:visible;filter:drop-shadow(0 0 6px #00ff41b3)} /* the app's start screen */
+nav .links{display:flex;gap:20px}
+nav .links a{color:var(--mute);text-decoration:none;font-size:14px}
+nav .links a:hover{color:var(--g)}
+.btn{display:inline-flex;align-items:center;min-height:42px;padding:0 18px;border:1px solid var(--g);border-radius:6px;color:var(--g);text-decoration:none;font-weight:700;font-size:14px;font-family:inherit;background:none}
+.btn.solid{background:var(--g);color:#000;box-shadow:0 0 18px #00ff4159;transition:filter .2s}
+.btn.solid:hover{filter:brightness(1.1)}
+::selection{background:var(--g);color:#000}
+.btn:focus-visible,.sw button:focus-visible{outline:2px solid var(--g);outline-offset:3px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:center;min-height:min(80svh,720px)}
+.hero h1{font-size:clamp(34px,4.6vw,58px);color:#fff}
+.hero h1 span{color:var(--g);display:block;text-shadow:0 0 24px #00ff4166}
+.sw{display:inline-flex;border:1px solid var(--line);border-radius:6px;padding:4px;gap:4px;background:var(--panel);margin-bottom:22px;flex-wrap:wrap}
+.sw button{min-height:42px;padding:0 16px;border:0;border-radius:3px;background:none;color:var(--mute);font-weight:700;font-size:14px;font-family:inherit;cursor:pointer}
+.sw button[aria-pressed=true]{background:var(--g);color:#000}
+.meter{display:grid;grid-template-columns:96px minmax(0,1fr) 58px;gap:14px;align-items:center;margin-bottom:10px;max-width:460px}
+.meter b{font-size:15px}
+.meter .t{height:12px;background:var(--off);border-radius:2px;overflow:hidden}
+.meter .t i{display:block;height:100%;background:var(--g);box-shadow:0 0 12px var(--g);transition:width .6s,background .3s}
+.meter em{font-style:normal;text-align:right;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+.meter.x .t i{background:var(--red);box-shadow:none}
+.meter.x em{color:var(--red)}
+.stage{position:relative;overflow:clip;height:clamp(420px,46vw,600px);perspective:1600px;display:grid;place-items:center}
+.floor{position:absolute;left:50%;bottom:9%;width:70%;height:60px;transform:translateX(-50%);background:radial-gradient(closest-side,#00ff4140,transparent);filter:blur(6px)}
+.cube{--s:clamp(190px,22vw,280px);width:var(--s);height:var(--s);position:relative;transform-style:preserve-3d;transform:rotateX(-26deg) rotateY(-40deg);animation:float 7s ease-in-out infinite alternate}
+@keyframes float{from{transform:translateY(-8px) rotateX(-26deg) rotateY(-36deg)}to{transform:translateY(8px) rotateX(-24deg) rotateY(-48deg)}}
+.face{position:absolute;inset:0;background:linear-gradient(145deg,#1c231e,#060807 75%);border:1px solid #2c3a30}
+.f-top{background:linear-gradient(145deg,#2a332d,#0c100d 75%)}
+.f-right{background:linear-gradient(145deg,#121714,#030403 75%)}
+.mz{position:absolute;inset:0;width:100%;height:100%}
+.mz .bv{fill:#3b4a40}
+.mz .sh{fill:#000}
+.mz .gl{fill:#00ff41;opacity:.28;transition:opacity .5s}
+.mz .ch{transition:opacity .5s;shape-rendering:crispEdges}
+.mz .dk{fill:#13201a;opacity:0;transition:opacity .5s}
+.face.off .gl,.face.off .ch{opacity:0}
+.face.off .dk{opacity:1}
+.t3{position:absolute;left:0;top:0;width:var(--s);font-weight:800;font-size:calc(var(--s)*.2);line-height:1;color:var(--ink);white-space:nowrap;transition:color .5s}
+.t3 small{display:block;font-size:.28em;font-weight:600;color:var(--mute);margin-bottom:.25em}
+.l-front{transform:translateZ(calc(var(--s)/2 + 1px)) translateY(calc(var(--s) + 10px))}
+.l-right{transform:rotateY(90deg) translateZ(calc(var(--s)/2 + 1px)) translateY(calc(var(--s) + 10px)) translateX(calc(var(--s)*.35))}
+.l-top{font-size:calc(var(--s)*.14);height:var(--s);transform:rotateX(90deg) translateZ(calc(var(--s)/2 + 1px)) translateY(-1.7em)}
+.t3.off{color:var(--red);text-decoration:line-through}
+.f-front{transform:translateZ(calc(var(--s)/2))}
+.f-right{transform:rotateY(90deg) translateZ(calc(var(--s)/2))}
+.f-top{transform:rotateX(90deg) translateZ(calc(var(--s)/2))}
+.f-back{transform:rotateY(180deg) translateZ(calc(var(--s)/2))}
+.f-left{transform:rotateY(-90deg) translateZ(calc(var(--s)/2))}
+.f-bot{transform:rotateX(-90deg) translateZ(calc(var(--s)/2))}
+@media(prefers-reduced-motion:reduce){.cube,.pk{animation:none}}
+.scroll{overflow-x:auto}
+.cmp{border-collapse:collapse;width:100%}
+.cmp th{font-weight:600;color:var(--mute);font-size:14px;text-align:left;padding:0 18px 14px 0;border-bottom:1px solid var(--line)}
+.cmp td{padding:18px 18px 18px 0;border-bottom:1px solid var(--line);vertical-align:middle}
+.cmp td:first-child{width:30%}
+.cmp .who{font-weight:800;font-size:18px}
+.cmp .how{display:block;color:var(--faint);font-size:13px;margin-top:2px}
+.cmp tr.us .who{color:var(--g)}
+.cmp .v{font-weight:800;font-size:clamp(24px,3vw,36px);line-height:1;font-variant-numeric:tabular-nums}
+.cmp .v.x{color:var(--red)}
+.cmp tr.us .v{color:var(--g);text-shadow:0 0 16px #00ff4166}
+.cmp .ln{display:block;height:3px;background:var(--off);margin-top:10px;max-width:180px}
+.cmp .ln i{display:block;height:100%;background:var(--ink)}
+.cmp .x .ln i,.cmp .v.x+.ln i{background:var(--red)}
+.cmp tr.us .ln i{background:var(--g)}
+.facts{margin-top:28px;color:var(--mute);font-size:16px}
+.facts b{color:var(--ink);font-size:22px}
+.facts i{font-style:normal;color:var(--faint);margin:0 8px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.pick button{min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:4px;background:none;color:var(--mute);font:700 14px inherit;font-family:inherit;cursor:pointer}
+.pick button[aria-pressed=true]{border-color:var(--g);color:var(--g);box-shadow:0 0 14px #00ff4133}
+.pick button:focus-visible{outline:2px solid var(--g);outline-offset:3px}
+#tree{width:100%;min-width:640px;height:auto;display:block}
+#tree .e{fill:none;stroke:#2a3a30;stroke-width:2;transition:stroke .35s}
+#tree .e.on{stroke:var(--g)}
+#tree .q rect{fill:#070d09;stroke:#2a3a30;stroke-width:1.5;transition:stroke .35s}
+#tree .q.on rect{stroke:var(--g)}
+#tree .q text{fill:var(--ink);font:700 15px "JetBrains Mono",monospace;text-anchor:middle}
+#tree .q text.d{fill:var(--faint);font-weight:400;font-size:12px}
+#tree .lf rect{fill:#08140c;stroke:#1d4a2b;stroke-width:1.5;transition:fill .35s,stroke .35s}
+#tree .lf text{fill:var(--mute);font:700 14px "JetBrains Mono",monospace;text-anchor:middle}
+#tree .lf.on rect{fill:var(--g);stroke:var(--g)}
+#tree .lf.on text{fill:#000}
+#tree .lf text.pc{font-weight:400;font-size:11px;fill:var(--faint)}
+#tree .lf.on text.pc{fill:#003b10}
+#tree .yn{fill:var(--faint);font:12px "JetBrains Mono",monospace;text-anchor:middle}
+#tree .tok{fill:var(--g)}
+.foot{color:var(--faint);font-size:13px;margin-top:12px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px;align-items:start}
+ul.l{list-style:none;margin:0;padding:0}
+ul.l li{padding:10px 0;border-bottom:1px solid var(--line)}
+ul.l li::before{content:"> ";color:var(--g)}
+ul.l b{color:var(--g);display:inline-block;min-width:6.5em}
+footer{padding:26px max(5vw,16px);border-top:1px solid var(--line);color:var(--faint);font-size:13px}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr);min-height:0}.stage{order:-1;height:360px}nav .links{display:none}}
+@media(max-width:640px){.cmp td,.cmp th{padding-right:8px}.cmp .how{display:none}.cmp .who{font-size:14px}.cmp .v{font-size:20px}.cmp th{font-size:12px}.facts{font-size:14px}.two{grid-template-columns:minmax(0,1fr);gap:24px}}
+</style>
+</head>
+<body>
+
+<canvas id="bgfx" aria-hidden="true"></canvas>
+<nav><div class="wrap">
+<a class="brand" href="#top"><svg class="mark" data-compact viewBox="0 18 100 80" aria-hidden="true"></svg>NetScreen</a>
+<div class="links"><a href="#results">Results</a><a href="#how">How</a><a href="#info">Compatibility</a><a href="#team">Team</a><a href="https://github.com/Khan-Doruk/net_screen">GitHub</a></div>
+<a class="btn solid" href="#download">Download</a>
+</div></nav>
+
+<section class="band" id="top"><div class="wrap hero"><div>
+<h1>Encryption hides the names. <span>Not the behaviour.</span></h1>
+<p class="sub" style="margin-top:16px">Which app is the phone using? We tell from packet sizes and timing alone.</p>
+<div class="sw" role="group" aria-label="Network condition"><button data-c="plain" aria-pressed="true">Plain</button><button data-c="doh" aria-pressed="false">Encrypted DNS</button><button data-c="vpn" aria-pressed="false">VPN</button></div>
+<div id="hero-m"></div>
+</div>
+<div class="stage" aria-hidden="true"><div class="floor"></div>
+<div class="cube" id="cube">
+<div class="face f-front" data-m="dns"><svg class="mz" data-seed="7" viewBox="0 0 100 100"></svg></div>
+<div class="face f-right" data-m="sni"><svg class="mz" data-seed="23" viewBox="0 0 100 100"></svg></div>
+<div class="face f-top" data-m="ml"><svg class="mz" data-seed="41" viewBox="0 0 100 100"></svg></div>
+<div class="t3 l-front" data-m="dns"><small>/ names</small>DNS</div>
+<div class="t3 l-right" data-m="sni"><small>/ handshake</small>SNI</div>
+<div class="t3 l-top" data-m="ml"><small>/ packet shape</small>NetScreen</div>
+<div class="face f-back"></div><div class="face f-left"></div><div class="face f-bot"></div>
+</div></div>
+</div></section>
+
+<section class="band" id="results"><div class="wrap">
+<h2>VPN blinds name-based detection</h2>
+<p class="sub">How often each method names the right app, on recordings the model never saw.</p>
+<div class="scroll"><table class="cmp" id="res"></table></div>
+<p class="facts"><b>5</b> phones <i>/</i> <b>79</b> recordings <i>/</i> <b>6</b> apps <i>/</i> spots VPN or encrypted DNS <b>89%</b> of the time</p>
+</div></section>
+
+<section class="band" id="how"><div class="wrap">
+<h2>How it decides</h2>
+<p class="sub">Every 10 seconds the app turns a phone's traffic into 31 numbers and asks a forest of decision trees. Pick an app to follow its path.</p>
+<div class="pick" role="group" aria-label="Example window">
+<button data-ex="idle">Idle</button><button data-ex="gaming" aria-pressed="true">Gaming</button><button data-ex="messaging">WhatsApp</button><button data-ex="yt">YouTube</button><button data-ex="social">TikTok / Instagram</button>
+</div>
+<div class="scroll"><svg id="tree" viewBox="0 0 800 400" role="img" aria-label="One simplified decision tree"></svg></div>
+<p class="foot">This one tree, fitted on our data, gets 70% right. The real model asks 400 trees of about 19 questions each and lets them vote: 84% on the same five groups.</p>
+</div></section>
+
+<section class="band" id="info"><div class="wrap two">
+<div><h2>Compatibility</h2><ul class="l">
+<li><b>Laptop</b>Windows 10/11 + Npcap</li>
+<li><b>Phones</b>iPhone, Android</li>
+<li><b>Apps</b>YouTube, social media, WhatsApp, games (Clash Royale, chess)</li>
+<li><b>VPN</b>Cloudflare WARP</li></ul></div>
+<div><h2>Limits</h2><ul class="l">
+<li>Tested on 5 phones, 1 Android</li>
+<li>One app at a time</li>
+<li>Video apps mix under VPN</li>
+<li>Traffic is not screen time</li></ul></div>
+</div></section>
+
+<section class="band" id="download"><div class="wrap two">
+<div><svg class="mark big" viewBox="0 18 100 80" aria-hidden="true"></svg><h2>Download</h2><p class="sub">Live dashboard per phone. Runs only on your computer.</p>
+<a class="btn solid" id="dl" href="https://github.com/Khan-Doruk/net_screen/releases/latest">Download for Windows</a>
+<p class="sub" style="margin-top:.8em">Windows 10/11 · needs Npcap</p></div>
+<ul class="l"><li>Install Npcap</li><li>Turn on Mobile hotspot</li><li>Open NetScreen, press Start</li><li>Only monitor your own devices</li></ul>
+</div></section>
+
+<section class="band" id="team"><div class="wrap">
+<h2>Team</h2>
+<p class="sub">ECE 422 · NJIT · Fall 2026</p>
+<p>Dorukhan Cakir · Asmar Hasanova · Yusuf Bilal Cetinkaya · Semih Karaismailoglu</p>
+<p><a href="https://github.com/Khan-Doruk/net_screen">Method, data notes and references on GitHub</a></p>
+</div></section>
+
+<footer><div class="wrap">NetScreen · ECE 422 term project</div></footer>
+
+<script>
+{
+// NetScreen logo, ported from app/web/src/components/Logo.tsx
+const CX=50,CY=88,SPAN=50,RN=21,RB=39.5,RS=60,BARS=[13.7,7.3,15.9,3.3,9.5,14.3,4.8,7,15.6,7.3,12.3];
+const rad=a=>a*Math.PI/180,pt=(r,a)=>[CX+r*Math.sin(rad(a)),CY-r*Math.cos(rad(a))];
+const arc=r=>{const[a,b]=pt(r,-SPAN),[c,d]=pt(r,SPAN);return`M${a.toFixed(2)} ${b.toFixed(2)} A${r} ${r} 0 0 1 ${c.toFixed(2)} ${d.toFixed(2)}`};
+const bars=(min,w)=>{const st=(2*SPAN-6)/(BARS.length-1);return BARS.map((l,i)=>{const h=Math.max(l,min),a=-SPAN+3+i*st,[x1,y1]=pt(RB-h/2,a),[x2,y2]=pt(RB+h/2,a);return`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="currentColor" stroke-width="${w}" stroke-linecap="round"/>`}).join("")};
+const ring=(id,r,sz,t)=>{const b=r-sz*.36;return`<path id="${id}" d="${arc(b)}" fill="none"/><text font-size="${sz}" font-weight="800" fill="currentColor" font-family="JetBrains Mono,monospace"><textPath href="#${id}" startOffset="50%" text-anchor="middle" textLength="${(b*rad(2*SPAN)-2).toFixed(1)}" lengthAdjust="spacing">${t}</textPath></text>`};
+document.querySelectorAll("svg.mark").forEach((s,i)=>{s.innerHTML=s.hasAttribute("data-compact")
+ ?`<path d="${arc(RN)}" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>${bars(8,6.5)}<path d="${arc(RS)}" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/><circle cx="${CX}" cy="${CY}" r="8" fill="currentColor"/>`
+ :`${ring("rn"+i,RN,13,"NET")}${bars(0,3.4)}${ring("rs"+i,RS,15,"SCREEN")}<circle cx="${CX}" cy="${CY}" r="6" fill="currentColor"/>`});
+
+
+// labyrinth faces: seeded depth-first maze, drawn as lit channels cut into dark walls
+document.querySelectorAll("svg.mz").forEach((sv,fi)=>{
+  let sd=+sv.dataset.seed;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+  const N=7,c=100/N,w=c*.4,o=(c-w)/2,seen=new Set(),rects=[];
+  const cell=(x,y)=>rects.push([x*c+o,y*c+o,w,w]);
+  const link=(x,y,dx,dy)=>rects.push(dx?[Math.min(x,x+dx)*c+o+w-.4,y*c+o,c-w+.8,w]:[x*c+o,Math.min(y,y+dy)*c+o+w-.4,w,c-w+.8]);
+  const st=[[(rnd()*N)|0,(rnd()*N)|0]];seen.add(st[0]+"");cell(...st[0]);
+  while(st.length){const[x,y]=st[st.length-1];const nb=[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dy])=>{const a=x+dx,b=y+dy;return a>=0&&b>=0&&a<N&&b<N&&!seen.has(a+","+b)});
+    if(!nb.length){st.pop();continue}const[dx,dy]=nb[(rnd()*nb.length)|0];link(x,y,dx,dy);seen.add((x+dx)+","+(y+dy));cell(x+dx,y+dy);st.push([x+dx,y+dy])}
+  const rc=(r,cls,d=0,g=0)=>`<rect class="${cls}" x="${(r[0]+d-g).toFixed(2)}" y="${(r[1]+d-g).toFixed(2)}" width="${(r[2]+2*g).toFixed(2)}" height="${(r[3]+2*g).toFixed(2)}"/>`;
+  const gid="chg"+fi;
+  sv.innerHTML=`<defs><linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100" y2="100"><stop offset="0" stop-color="#8dffad"/><stop offset=".45" stop-color="#00ff41"/><stop offset="1" stop-color="#00a82b"/></linearGradient></defs>`
+   +`<g class="bv">`+rects.map(r=>rc(r,"",-.9)).join("")+`</g><g class="sh">`+rects.map(r=>rc(r,"",1.1)).join("")+`</g>`
+   +`<g class="gl">`+rects.map(r=>rc(r,"",0,1.6)).join("")+`</g>`+`<g class="ch" fill="url(#${gid})">`+rects.map(r=>rc(r,"")).join("")+`</g>`+`<g class="dk">`+rects.map(r=>rc(r,"")).join("")+`</g>`;
+});
+
+const R={plain:{dns:.900,sni:.895,ml:.888,auto:.922},doh:{dns:.145,sni:.879,ml:.842,auto:.888},vpn:{dns:.137,sni:.137,ml:.678,auto:.678}};
+const L={dns:"DNS",sni:"SNI",ml:"NetScreen",auto:"NetScreen"};
+const f3=v=>v.toFixed(3).slice(1);
+const meters=(c,keys)=>keys.map(k=>{const v=R[c][k];return`<div class="meter${v<.3?" x":""}"><b>${L[k]}</b><span class="t"><i style="width:${v*100}%"></i></span><em>${Math.round(v*100)}%</em></div>`}).join("");
+const hm=document.getElementById("hero-m"),cube=document.getElementById("cube");
+function setC(c){document.querySelectorAll(".sw button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===c));hm.innerHTML=meters(c,["dns","sni","auto"]);cube.querySelectorAll("[data-m]").forEach(f=>f.classList.toggle("off",R[c][f.dataset.m]<.3))}
+document.querySelectorAll(".sw button").forEach(b=>b.addEventListener("click",()=>setC(b.dataset.c)));
+setC("plain");
+const rows=[["dns","DNS names","what a network reads today"],["sni","SNI names","site name in the TLS handshake"],["auto","NetScreen","our model, from packet shape"]];
+document.getElementById("res").innerHTML=`<thead><tr><th>Method</th><th>Normal</th><th>Encrypted DNS</th><th>VPN</th></tr></thead><tbody>`+rows.map(([k,n,h])=>`<tr class="${k==="auto"?"us":""}"><td><span class="who">${n}</span><span class="how">${h}</span></td>${["plain","doh","vpn"].map(c=>{const v=R[c][k];return`<td><span class="v${v<.3?" x":""}">${Math.round(v*100)}%</span><span class="ln"><i style="width:${v*100}%"></i></span></td>`}).join("")}</tr>`).join("")+`</tbody>`;
+
+const cv=document.getElementById("bgfx"),cx=cv.getContext("2d"),still=matchMedia("(prefers-reduced-motion: reduce)");
+let W=0,H=0,lanes=[],pk=[];
+const newPk=any=>{const l=lanes[(Math.random()*lanes.length)|0],big=Math.random()<.35;return{l,x:any?Math.random()*W:(l.d>0?-60:W+60),len:big?24+Math.random()*30:4+Math.random()*6,a:big?.32:.18}};
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);lanes=[];const n=Math.round(H/64);for(let i=0;i<n;i++)lanes.push({y:(i+.5)*H/n,d:i%2?-1:1,s:.35+((i*37)%10)/16});pk=[];for(let i=0;i<Math.round(W*H/24000);i++)pk.push(newPk(true))}
+function frame(){cx.clearRect(0,0,W,H);for(const p of pk){if(!still.matches)p.x+=p.l.d*p.l.s*(p.len>20?1.7:1);cx.fillStyle=`rgba(0,255,65,${p.a*.3})`;cx.fillRect(p.l.d>0?p.x-p.len*2:p.x+p.len,p.l.y-1,p.len*2,2);cx.fillStyle=`rgba(0,255,65,${p.a})`;cx.fillRect(p.x,p.l.y-2,p.len,3);if(p.x<-100||p.x>W+100)Object.assign(p,newPk(false))}if(!still.matches)requestAnimationFrame(frame)}
+size();addEventListener("resize",size);frame();
+
+// how-it-decides tree
+{
+const T=document.getElementById("tree");
+const Q={q1:[400,46,"Streaming-size download?","more than 152 KB in 10 s"],q2:[230,150,"Is the phone sending?","average packet > 48 bytes"],q4:[600,150,"YouTube-size packets?","median 1284\u20131302 bytes"],q3:[330,254,"Steady rhythm?","longest gap \u2264 0.25 s"]};
+const F={idle:[90,254,"Idle",110,"98% right"],yt:[530,254,"YouTube",120,"100% right"],social:[705,254,"Social media",160,"87% right"],gaming:[230,354,"Gaming",130,"84% right"],messaging:[430,354,"WhatsApp",130,"35% right"]};
+const E=[["q1","q2","no"],["q1","q4","yes"],["q2","idle","no"],["q2","q3","yes"],["q3","gaming","yes"],["q3","messaging","no"],["q4","yt","yes"],["q4","social","no"]];
+const pos=k=>Q[k]||F[k],hq=58,hf=52;
+const path=([a,b])=>{const[x1,y1]=pos(a),[x2,y2]=pos(b);const top=y1+hq/2,bot=y2-(Q[b]?hq:hf)/2,mid=(top+bot)/2;return`M${x1+(x2<x1?-40:40)} ${top}V${mid}H${x2}V${bot}`};
+T.innerHTML=E.map((e,i)=>`<path class="e" id="e${i}" d="${path(e)}"/><text class="yn" x="${(pos(e[0])[0]+(pos(e[1])[0]<pos(e[0])[0]?-40:40)+pos(e[1])[0])/2}" y="${(pos(e[0])[1]+hq/2+pos(e[1])[1]-(Q[e[1]]?hq:hf)/2)/2-6}">${e[2]}</text>`).join("")
+ +Object.entries(Q).map(([k,[x,y,t,d]])=>`<g class="q" data-k="${k}"><rect x="${x-130}" y="${y-hq/2}" width="260" height="${hq}" rx="4"/><text x="${x}" y="${y-3}">${t}</text><text class="d" x="${x}" y="${y+16}">${d}</text></g>`).join("")
+ +Object.entries(F).map(([k,[x,y,t,w,acc]])=>`<g class="lf" data-k="${k}"><rect x="${x-w/2}" y="${y-hf/2}" width="${w}" height="${hf}" rx="4"/><text x="${x}" y="${y-2}">${t}</text><text class="pc" x="${x}" y="${y+16}">${acc}</text></g>`).join("")
+ +`<circle class="tok" r="6" cx="-20" cy="-20"/>`;
+const route={idle:["q1","q2","idle"],gaming:["q1","q2","q3","gaming"],messaging:["q1","q2","q3","messaging"],yt:["q1","q4","yt"],social:["q1","q4","social"]};
+const tok=T.querySelector(".tok"),still=matchMedia("(prefers-reduced-motion: reduce)");let anim=0;
+function show(ex){
+  document.querySelectorAll(".pick button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.ex===ex));
+  const r=route[ex],on=new Set();for(let i=0;i<r.length-1;i++)on.add(E.findIndex(e=>e[0]===r[i]&&e[1]===r[i+1]));
+  E.forEach((e,i)=>T.querySelector("#e"+i).classList.toggle("on",on.has(i)));
+  T.querySelectorAll("[data-k]").forEach(g=>g.classList.toggle("on",r.includes(g.dataset.k)));
+  const segs=r.slice(0,-1).map((a,i)=>E.findIndex(e=>e[0]===a&&e[1]===r[i+1])).map(i=>T.querySelector("#e"+i)),lens=segs.map(p=>p.getTotalLength()),tot=lens.reduce((a,b)=>a+b,0);
+  cancelAnimationFrame(anim);const t0=performance.now(),dur=still.matches?1:1400;
+  const step=t=>{let d=Math.min(1,(t-t0)/dur)*tot;let i=0;while(i<segs.length-1&&d>lens[i]){d-=lens[i];i++}const pt=segs[i].getPointAtLength(Math.min(d,lens[i]));tok.setAttribute("cx",pt.x);tok.setAttribute("cy",pt.y);if(t-t0<dur)anim=requestAnimationFrame(step)};
+  anim=requestAnimationFrame(step);
+}
+document.querySelectorAll(".pick button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.ex)));
+show("gaming");
+}
+
+const secs=[...document.querySelectorAll("section.band")];
+addEventListener("keydown",e=>{if(e.target.closest("input,textarea,button"))return;let d=0;const k=e.key;if(k==="ArrowDown"||k==="ArrowRight"||k==="PageDown")d=1;if(k==="ArrowUp"||k==="ArrowLeft"||k==="PageUp")d=-1;if(!d)return;e.preventDefault();const y=scrollY+90;let i=secs.findIndex(s=>s.offsetTop>y)-1;if(i<-1)i=secs.length-1;i=Math.max(0,i);secs[Math.max(0,Math.min(secs.length-1,i+d))].scrollIntoView({behavior:"smooth"})});
+}
+</script>
+</body>
+</html>
