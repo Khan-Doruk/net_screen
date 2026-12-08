@@ -32,7 +32,9 @@ import netscreen_v2 as v2  # noqa: E402  (Auto rule B and the condition detector
 
 from quic import QuicNames, client_hello_server_name  # noqa: E402
 
-OFFLINE_AFTER_S = 300   # a phone with no packets for this long is shown as offline and its clock stops
+# a phone that has sent nothing for this long is shown as not connected and its clock stops;
+# an idle iPhone in our recordings stays silent for up to 104 s, so less would make idle phones blink
+OFFLINE_AFTER_S = 120
 HISTORY = 360           # windows kept per phone for the timeline (one hour)
 SMOOTH = 3              # the headline label is the most common of the last few windows
 WAVE_S = 120            # seconds of per-second traffic sent to the page (the "shape" chart)
@@ -190,13 +192,18 @@ class Engine:
                     getattr(p, kind).append((ts - p.grid0, remote, name))
 
     def _add(self, phone_ip, row):
+        ts, incoming = row[0], row[2]
         p = self.phones.get(phone_ip)
+        # Only what a phone sends shows that it is there. Packets to it can keep coming after it
+        # left (the PC pinging or probing an address it remembers), and must not bring it back.
+        if incoming and (p is None or p.win_start is None or ts - p.last_seen >= OFFLINE_AFTER_S):
+            return
         if p is None:
             p = self.phones[phone_ip] = Phone(phone_ip, self.names.get(phone_ip, phone_ip))
-        ts = row[0]
         if p.win_start is None or ts - p.last_seen >= OFFLINE_AFTER_S:
             p.new_session(ts)
-        p.last_seen = ts
+        if not incoming:
+            p.last_seen = ts
         p.rows.append(row)
         # per 10-s bin and remote host, what the condition detector looks at
         cell = p.bins.setdefault((int((ts - p.grid0) // self.window_s), row[4]), [0, 0, 0])

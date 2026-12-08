@@ -85,8 +85,10 @@ Administrator rights are not needed, as long as Npcap was installed without the
 "Restrict Npcap driver's access to Administrators only" option. If it was, run the app from
 an administrator PowerShell.
 
-A phone appears as soon as it sends traffic. A phone that sends nothing for 5 minutes is shown
-offline and its clock stops.
+A phone appears as soon as it sends traffic. A phone that sends nothing for 2 minutes is shown as
+not connected and its clock stops. Only what the phone sends counts: packets the PC keeps sending
+to an address after its phone left (pings, discovery) do not keep it connected. Windows' own
+"Devices connected" number in the hotspot settings comes from Windows, not from NetScreen.
 
 ## The dashboard
 
