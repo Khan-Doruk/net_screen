@@ -40,3 +40,8 @@ firmware/config.h
 Thumbs.db
 .vscode/
 .idea/
+
+# Installer build output (packaging\build.ps1)
+packaging/build/
+packaging/dist/
+packaging/Output/
