@@ -1,9 +1,12 @@
+<p align="center"><img src="../assets/logo.svg" width="200" alt="NetScreen logo"></p>
+
 # NetScreen desktop app
 
-Shows which app each phone on the laptop's Mobile Hotspot is using (YouTube, TikTok,
-Instagram, messaging, gaming, idle), from the size and timing of its encrypted traffic
-only. Packet contents are never read. Everything runs on this computer: the dashboard is
-served on `127.0.0.1` and is not reachable from the network.
+Shows which app each phone on the laptop's Mobile Hotspot is using (YouTube, social media,
+messaging, gaming, idle), from the size and timing of its encrypted traffic, plus the
+unencrypted names a phone looks up (plain DNS answers and TLS server names). Encrypted
+contents are never read. Everything runs on this computer: the dashboard is served on
+`127.0.0.1` and is not reachable from the network.
 
 ## Requirements
 
@@ -87,7 +90,7 @@ offline and its clock stops.
 ## The dashboard
 
 One dark theme only: black background, Matrix green interface, one fixed color per app
-(YouTube red, TikTok blue, Instagram pink, Messaging indigo, Gaming amber, Idle grey).
+(YouTube red, Social media pink, Video orange, Messaging indigo, Gaming amber, Idle grey).
 
 - **Start screen** (first launch): the NetScreen logo and **Start monitoring**.
 - **Pause screen**: shown instead of the dashboard when the hotspot is off ("Hotspot is off"),
@@ -96,10 +99,12 @@ One dark theme only: black background, Matrix green interface, one fixed color p
 - **Top bar**: the logo, one phone icon per phone (green = online, red = over a limit, dim =
   offline; click to jump to it), the total time today, **Limits** and **Demo**. During a demo it
   names the recording and offers **Back to live**.
-- **Phone rows**: the phone's name (click to rename), the logo of the app in use now, and the
-  traffic of the last two minutes, one bar per second (download above the line, upload below,
-  colored by the app its 10-second window was labeled as). Below, the time per app for the apps
-  this phone has used, each keyed by its logo, against its limit.
+- **Phone rows**: the phone's name (click to rename), the logo of the app in use now, the
+  connection mode (**Normal**, **Encrypted DNS**, **VPN**, or **Detecting…** during the first
+  60 s), which method gave the label (**via ML / DNS / SNI**), and the traffic of the last two
+  minutes, one bar per second (download above the line, upload below, colored by the app its
+  10-second window was labeled as). Below, the time per app for the apps this phone has used,
+  each keyed by its logo, against its limit.
 - **Demo** dialog: pick a recording (names like `youtube__plain__doruk-samsung__...` are shown as
   app, phone, condition and date) and a speed: 1×, 5×, 20× or instant. Leaving the demo clears
   its phones.
@@ -129,8 +134,30 @@ Limits and phone names are saved in `%APPDATA%\NetScreen\settings.json`
 
 Every phone (`192.168.137.x`) gets its own stream of 10-second windows. A window's features come
 from `window_features` in `models/netscreen.py`, the same function used in training, so the app
-computes exactly what the model learned from. The label shown on a card is the most common label
-of the last three windows. Idle time is not counted against any limit.
+computes exactly what the model learned from.
+
+Each window is labeled with **rule B** of the Auto experiment in `models/netscreen_v2.py`: the
+model's label if its confidence is at least 0.8, else the app named by a plain DNS answer from
+the last 60 s, else the app named by a TLS server name (SNI) from the last 60 s, else the model's
+label. During the first 60 s of a phone the model's label is used. The connection mode comes from
+the frozen final detector in the same file (re-checked every window over the last 60 s; it
+switches after 2 equal results and keeps the last mode when a window has no signal). The app
+imports both from `models/`; it only collects the inputs live.
+
+What the page shows:
+
+- TikTok and Instagram are one category, **Social media** (the model keeps its 6 classes). When
+  the model is at least 0.8 sure of one of them, a small "likely TikTok" / "likely Instagram"
+  line names it.
+- When the label comes from the model with confidence under 0.8 and its top two classes are both
+  video apps (YouTube, TikTok, Instagram), the page shows **Video** instead of one app.
+- Time per app and limits use these categories (YouTube, Social media, Video, Messaging, Gaming).
+  The headline is the most common label of the last three windows. Idle time is not counted
+  against any limit.
+
+Live, server names are read from TLS over TCP only. Training read them with NFStream, which also
+reads QUIC; so with encrypted DNS fewer windows have a server name live, and the mode can show
+VPN where the recordings show Encrypted DNS.
 
 ### Changing the dashboard
 

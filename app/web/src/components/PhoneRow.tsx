@@ -1,6 +1,6 @@
 import { Check, Pencil, X } from "lucide-react";
 import { useState } from "react";
-import type { Phone, State } from "../api";
+import type { Mode, Phone, State } from "../api";
 import { appMeta, countedApps } from "../apps";
 import { dur } from "../format";
 
@@ -73,6 +73,37 @@ function Usage({ phone, state }: { phone: Phone; state: State }) {
   );
 }
 
+const MODE_LABEL: Record<Mode, string> = {
+  detecting: "Detecting…",
+  plain: "Normal",
+  doh: "Encrypted DNS",
+  vpn: "VPN",
+};
+
+/** Connection mode, how the label was found, and inside "Social media" the likely app. */
+function Details({ phone }: { phone: Phone }) {
+  const likely = phone.likely ? appMeta(phone.likely) : null;
+  return (
+    <div className="mt-3 space-y-1.5 text-sm">
+      {likely && (
+        <div className="flex items-center gap-1.5" style={{ color: likely.color }}>
+          <likely.icon className="size-4" />
+          likely {likely.label}
+        </div>
+      )}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span
+          className={`rounded px-2 py-0.5 ring-1 ring-line ${phone.mode === "detecting" ? "ns-breathe text-faint" : "text-muted"}`}
+          title="Connection mode, detected from the traffic"
+        >
+          {MODE_LABEL[phone.mode] ?? phone.mode}
+        </span>
+        {phone.method && <span className="text-faint">via {phone.method}</span>}
+      </div>
+    </div>
+  );
+}
+
 function Name({ phone, onRename }: { phone: Phone; onRename: (name: string) => void }) {
   const [edit, setEdit] = useState<string | null>(null);
   if (edit != null) {
@@ -137,6 +168,7 @@ export function PhoneRow({ phone, state, onRename }: { phone: Phone; state: Stat
               {headline}
             </div>
           )}
+          <Details phone={phone} />
         </div>
         <Wave phone={phone} windowS={state.window_s} />
       </div>

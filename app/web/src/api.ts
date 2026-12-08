@@ -1,9 +1,19 @@
 // Shapes returned by app/server.py and app/engine.py, and small calls to the local API.
 
+/** Connection mode from the condition detector in models/netscreen_v2.py. */
+export type Mode = "detecting" | "plain" | "doh" | "vpn";
+export type Method = "ML" | "DNS" | "SNI";
+
 export interface Win {
   t: number;
+  /** what the page shows: youtube, social, video, messaging, gaming or idle */
   app: string | null;
+  /** the model's own class behind it (6 classes) */
+  cls: string | null;
+  method: Method | null;
+  ml: string | null;
   conf: number | null;
+  mode: Mode;
   kb_down: number;
   kb_up: number;
   probs: Record<string, number>;
@@ -14,6 +24,11 @@ export interface Phone {
   name: string;
   online: boolean;
   current: string | null;
+  /** which method gave the shown label */
+  method: Method | null;
+  /** inside "social": tiktok or instagram when the model is sure of it */
+  likely: string | null;
+  mode: Mode;
   last: Win | null;
   seconds: Record<string, number>;
   alerts: { app: string; at: number }[];
