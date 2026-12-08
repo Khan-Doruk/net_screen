@@ -52,13 +52,28 @@ export default function App() {
     setMode(src?.kind === "replay" ? "demo" : src?.kind === "live" && src.running ? "live" : "start");
   }, [state, mode]);
 
-  // live mode: start on the hotspot whenever it is there and nothing is capturing yet
+  // follow what the app runs, also when another page (or the command line) changed it:
+  // a demo that starts shows as a demo here too, and a demo that ends goes back to live
+  const lastSource = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!state || mode === null) return;
+    const src = state.source;
+    const key = src ? `${src.kind}:${src.file ?? src.iface ?? ""}` : "none";
+    const before = lastSource.current;
+    lastSource.current = key;
+    if (before === undefined || before === key) return;
+    if (src?.kind === "replay") setMode("demo");
+    else if (before.startsWith("replay:") && mode === "demo") setMode("live");
+  }, [state, mode]);
+
+  // live mode: start on the hotspot whenever it is there and nothing is capturing yet;
+  // a demo started from another page is left alone
   useEffect(() => {
     if (mode !== "live") return;
     let cancelled = false;
     const tick = async () => {
       const src = stateRef.current?.source;
-      if ((src?.kind === "live" && src.running) || starting.current) return;
+      if ((src?.kind === "live" && src.running) || src?.kind === "replay" || starting.current) return;
       try {
         const r = await api.interfaces();
         if (cancelled) return;
