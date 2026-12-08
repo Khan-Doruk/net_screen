@@ -99,10 +99,8 @@ One dark theme only: black background, Matrix green interface, one fixed color p
 - **Top bar**: the logo, one phone icon per phone (green = online, red = over a limit, dim =
   offline; click to jump to it), the total time today, **Limits** and **Demo**. During a demo it
   names the recording and offers **Back to live**.
-- **Phone rows**: the phone's name (click to rename), the logo of the app in use now, the
-  connection mode (**Normal**, **Encrypted DNS**, **VPN**, or **Detecting…** during the first
-  60 s), which method gave the label (**via ML / DNS / SNI**), and the traffic of the last two
-  minutes, one bar per second (download above the line, upload below, colored by the app its
+- **Phone rows**: the phone's name (click to rename), the logo of the app in use now, and the
+  traffic of the last two minutes, one bar per second (download above the line, upload below, colored by the app its
   10-second window was labeled as). Below, the time per app for the apps this phone has used,
   each keyed by its logo, against its limit.
 - **Demo** dialog: pick a recording (names like `youtube__plain__doruk-samsung__...` are shown as
@@ -140,10 +138,10 @@ computes exactly what the model learned from.
 Each window is labeled with **rule B** of the Auto experiment in `models/netscreen_v2.py`: the
 model's label if its confidence is at least 0.8, else the app named by a plain DNS answer from
 the last 60 s, else the app named by a TLS server name (SNI) from the last 60 s, else the model's
-label. During the first 60 s of a phone the model's label is used. The connection mode comes from
-the frozen final detector in the same file (re-checked every window over the last 60 s; it
-switches after 2 equal results and keeps the last mode when a window has no signal). The app
-imports both from `models/`; it only collects the inputs live.
+label. During the first 60 s of a phone the model's label is used. The app imports the rule from
+`models/`; it only collects the inputs live. The connection mode (normal, encrypted DNS, VPN) from
+the frozen final detector in the same file, and which method gave each label (ML, DNS, SNI), are
+in `/api/state` (`mode`, `method`) but not shown on the page.
 
 What the page shows:
 
