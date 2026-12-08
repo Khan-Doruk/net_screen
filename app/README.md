@@ -208,7 +208,8 @@ packs that folder. `-WithDemos` also packs the `.pcapng` files of `data\raw` for
   finishes Npcap's own wizard. Uninstalling NetScreen leaves Npcap installed.
 - NetScreen opens as its own window (pywebview on Microsoft WebView2, which Windows 10/11 has);
   there is no console and no browser. Closing the window quits it. Starting it again while it
-  runs brings the open window to the front. What it prints goes to
+  runs brings the open window to the front. If port 8765 is taken by something else, it uses a
+  free port. What it prints goes to
   `%LOCALAPPDATA%\NetScreen\netscreen.log`.
 - `packaging\netscreen.ico` is drawn by `packaging\make_icon.py` from the logo.
 
