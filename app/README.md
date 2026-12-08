@@ -90,7 +90,7 @@ offline and its clock stops.
 ## The dashboard
 
 One dark theme only: black background, Matrix green interface, one fixed color per app
-(YouTube red, Social media pink, Video orange, Messaging indigo, Gaming amber, Idle grey).
+(YouTube red, Social media pink, Messaging indigo, Gaming amber, Idle grey).
 
 - **Start screen** (first launch): the NetScreen logo and **Start monitoring**.
 - **Pause screen**: shown instead of the dashboard when the hotspot is off ("Hotspot is off"),
@@ -150,9 +150,7 @@ What the page shows:
 - TikTok and Instagram are one category, **Social media** (the model keeps its 6 classes). When
   the model is at least 0.8 sure of one of them, a small "likely TikTok" / "likely Instagram"
   line names it.
-- When the label comes from the model with confidence under 0.8 and its top two classes are both
-  video apps (YouTube, TikTok, Instagram), the page shows **Video** instead of one app.
-- Time per app and limits use these categories (YouTube, Social media, Video, Messaging, Gaming).
+- Time per app and limits use these categories (YouTube, Social media, Messaging, Gaming).
   The headline is the most common label of the last three windows. Idle time is not counted
   against any limit.
 

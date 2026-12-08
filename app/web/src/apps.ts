@@ -1,4 +1,4 @@
-import { Activity, Clapperboard, Gamepad2, MessageCircle, Moon, UsersRound } from "lucide-react";
+import { Activity, Gamepad2, MessageCircle, Moon, UsersRound } from "lucide-react";
 import type { ComponentType, CSSProperties } from "react";
 import { InstagramMark, TikTokMark, YouTubeMark } from "./brandIcons";
 
@@ -15,8 +15,6 @@ export const APP_META: Record<string, AppMeta> = {
   youtube: { label: "YouTube", color: "#ff5a4e", icon: YouTubeMark },
   // TikTok and Instagram are shown together; their own entries name them inside it
   social: { label: "Social media", color: "#e45fd8", icon: UsersRound },
-  // an unsure label between two video apps
-  video: { label: "Video", color: "#ff9f43", icon: Clapperboard },
   tiktok: { label: "TikTok", color: "#22d3ee", icon: TikTokMark },
   instagram: { label: "Instagram", color: "#e45fd8", icon: InstagramMark },
   messaging: { label: "Messaging", color: "#6b8cff", icon: MessageCircle },

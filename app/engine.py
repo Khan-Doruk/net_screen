@@ -41,11 +41,9 @@ PACKET_COLUMNS = ["t", "len", "down", "proto", "remote", "rport", "lport"]
 NAME_COLUMNS = ["t", "remote", "name"]
 BIN_COLUMNS = ["bin", "remote", "len", "dot", "udp2408"]
 
-# What the page shows: TikTok and Instagram together as "social" (the model keeps its 6 classes),
-# and "video" when an unsure ML label is torn between two video apps.
+# What the page shows: TikTok and Instagram together as "social"; the model keeps its 6 classes.
 MERGED = v2.SOCIAL
-VIDEO_APPS = {a for a, c in v2.CATEGORY.items() if c == "video"}
-CATEGORIES = ["youtube", "social", "video", "messaging", "gaming", "idle"]
+CATEGORIES = ["youtube", "social", "messaging", "gaming", "idle"]
 
 
 def category(app):
@@ -247,7 +245,7 @@ class Engine:
         w = pd.DataFrame(rows, columns=PACKET_COLUMNS)
         kb_down = float(w.loc[w["down"], "len"].sum()) / 1000 if len(w) else 0.0
         kb_up = float(w.loc[~w["down"], "len"].sum()) / 1000 if len(w) else 0.0
-        ml, conf, probs, second = self._predict(w)
+        ml, conf, probs = self._predict(w)
 
         # connection mode: the frozen final detector, switching after 2 equal windows
         sigs = self._signals(p, start - p.grid0)
@@ -265,8 +263,6 @@ class Engine:
         app = by_name.get(method, ml)
 
         cat = category(app)
-        if method == "ML" and conf is not None and conf < v2.SURE and {ml, second} <= VIDEO_APPS:
-            cat = "video"  # unsure between two video apps: say only that it is video
         p.history.append({
             "t": start, "app": cat, "cls": app, "method": method if app else None, "ml": ml, "conf": conf,
             "mode": p.mode, "kb_down": round(kb_down, 1), "kb_up": round(kb_up, 1), "probs": probs,
@@ -279,7 +275,7 @@ class Engine:
 
     def _predict(self, w):
         if self.model is None:
-            return None, None, {}, None
+            return None, None, {}
         cols = self.model["columns"]
         if len(w):
             f = window_features(w, self.window_s)
@@ -288,9 +284,9 @@ class Engine:
             x = pd.DataFrame([np.zeros(len(cols))], columns=cols)  # an empty window, as in training
         proba = self.model["model"].predict_proba(x.fillna(0))[0]
         classes = self.model["classes"]
-        best, second = np.argsort(proba)[::-1][:2]
+        best = int(np.argmax(proba))
         probs = {classes[i]: round(float(v), 3) for i, v in enumerate(proba) if v >= 0.01}
-        return classes[best], round(float(proba[best]), 3), probs, classes[second]
+        return classes[best], round(float(proba[best]), 3), probs
 
     # ------------------------------------------------------------- controls
 
