@@ -365,7 +365,8 @@ def main():
     for kind in kinds:
         rows, p = cached(f"seeds_{kind}_{len(args.seed_list)}", lambda: part_seeds(df, cols, args.seed_list, kind, kind == main_kind))
         preds.update(p)
-        runs.append(rows)
+        if kind == main_kind:
+            runs.append(rows)
         if len(kinds) > 1:
             runs.append(rows[rows["method"].str.startswith(NAME[kind])].assign(experiment="models"))
     params = None
