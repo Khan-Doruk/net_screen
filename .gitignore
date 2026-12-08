@@ -26,6 +26,8 @@ results/
 *.onnx
 
 # Node / dashboard
+node_modules/
+*.tsbuildinfo
 dashboard/node_modules/
 dashboard/dist/
 

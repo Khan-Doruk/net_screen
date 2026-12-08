@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.svg" width="200" alt="NetScreen logo"></p>
+
 # NetScreen
 
 **Network-level screen-time monitoring via encrypted traffic classification, with an ESP32 alert device.**
