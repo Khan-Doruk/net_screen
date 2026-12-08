@@ -234,6 +234,7 @@ LOCAL_NAMES = ("in-addr.arpa", "mshome.net", ".local")
 NAMED_APPS = list(ns.APP_DOMAINS)  # apps a name can point to (not idle)
 SURE = 0.8  # rule B: trust ML at or above this confidence (the recommended rule for app labels)
 ONE_HOST = 0.9  # vpn if this share of the bytes in the last 60 s goes to one host without an app name
+LITTLE_BYTES = 6 * ns.IDLE_BYTES  # "little traffic" in 60 s: the 10-s idle threshold of netscreen.py, times 6
 # Lookups a phone makes outside a VPN or encrypted DNS (connectivity checks, resolver and VPN/relay
 # clients): they do not count as plain DNS. Matched as the name itself or any name under it.
 CONNECTIVITY_NAMES = ("www.google.com", "gstatic.com", "clients3.google.com", "connectivitycheck.android.com",
@@ -328,6 +329,7 @@ def window_signals(ev, starts):
             "sni_names": len(n),
             "dot_pkts": int(span["dot"].sum()),
             "udp2408_pkts": int(span["udp2408"].sum()),
+            "span_bytes": int(host.sum()),
             "top_host_share": float(host.max() / host.sum()) if host.sum() else 0.0,
             "top_host_app": top_app,  # app name of the busiest host, from DNS/SNI names seen so far
             "pred_dns_60s": ns.label_by_names(w, dict(zip(d["remote"], d["name"]))),
@@ -336,22 +338,32 @@ def window_signals(ev, starts):
     return pd.DataFrame(rows)
 
 
-def detect_condition(sig, improved=True):
-    """From traffic only. Improved: plain if port-53 answers other than connectivity checks; else vpn if
-    >= 90% of the bytes go to one host that has no app name; else doh/dot if SNI names or port 853;
-    else vpn. First version: plain if any port-53 answer, else doh/dot if SNI or port 853, else vpn."""
-    if not improved:
-        return np.where(sig["dns_answers"] > 0, "plain", np.where((sig["sni_names"] > 0) | (sig["dot_pkts"] > 0), "doh", "vpn"))
+def detect_condition(sig, version=3):
+    """The condition of one window, from traffic only (never the file name).
+
+    1. first version: plain if any port-53 answer, else doh/dot if SNI names or port 853, else vpn.
+    2. connectivity checks ignored: plain if port-53 answers other than CONNECTIVITY_NAMES; else vpn if
+       >= 90% of the bytes go to one host that has no app name; else doh/dot if SNI or port 853; else vpn.
+    3. final: as 2, but a window with no signal (no such DNS answers, no SNI names, no port 853 and little
+       traffic) gives 'hold', which keeps the mode shown before.
+    """
+    tls = (sig["sni_names"] > 0) | (sig["dot_pkts"] > 0)
+    if version == 1:
+        return np.where(sig["dns_answers"] > 0, "plain", np.where(tls, "doh", "vpn"))
+    dns = sig["dns_answers_real"] > 0
     one_host = (sig["top_host_share"] >= ONE_HOST) & (sig["top_host_app"].fillna("") == "")
-    return np.select([sig["dns_answers_real"] > 0, one_host, (sig["sni_names"] > 0) | (sig["dot_pkts"] > 0)], ["plain", "vpn", "doh"], "vpn")
+    quiet = ~dns & ~tls & (sig["span_bytes"] < LITTLE_BYTES)
+    if version == 2:
+        quiet = quiet & False
+    return np.select([dns, quiet, one_host, tls], ["plain", "hold", "vpn", "doh"], "vpn")
 
 
 def stable_condition(raw, full):
-    """Re-checked every window; the condition switches only after CONFIRM equal detections in a row.
-    'none' until the first 60 s are over and a condition is confirmed."""
-    state, cand, run, out = "none", None, 0, []
+    """Re-checked every window; the shown condition switches only after CONFIRM equal detections in a row.
+    'hold' windows (no signal) change nothing. 'detecting' before the first decision (and during the first 60 s)."""
+    state, cand, run, out = "detecting", None, 0, []
     for r, ok in zip(raw, full):
-        if ok:
+        if ok and r != "hold":
             run = run + 1 if r == cand else 1
             cand = r
             if run >= CONFIRM:
@@ -378,8 +390,9 @@ def build_auto_signals(raw, cache_dir, df):
         t = window_signals(ev, g["window_start"].tolist())
         t["detected_raw"] = detect_condition(t)
         t["detected"] = stable_condition(t["detected_raw"], t["full_span"])
-        t["detected_raw_v1"] = detect_condition(t, improved=False)
-        t["detected_v1"] = stable_condition(t["detected_raw_v1"], t["full_span"])
+        for v in (1, 2):  # earlier versions, for comparison
+            t[f"detected_raw_v{v}"] = detect_condition(t, v)
+            t[f"detected_v{v}"] = stable_condition(t[f"detected_raw_v{v}"], t["full_span"])
         t.index = g.index
         tables.append(t)
     sig = pd.concat(tables).loc[df.index]
@@ -431,11 +444,13 @@ def part_auto(df, sig, ml, seeds, kind):
         m = cond_mask(df, cond)
         mf = m & full
         add = lambda method, metric, value: rows.append({**once, "method": method, "condition": cond, "metric": metric, "value": value})
-        for version, sfx in (("first version", "_v1"), ("improved", "")):
-            add(f"condition detector, {version}: each window on its own", "accuracy", mean(sig["detected_raw" + sfx].to_numpy()[mf] == true[mf]))
-            add(f"condition detector, {version}: switches after {CONFIRM} equal windows", "accuracy", mean(sig["detected" + sfx].to_numpy()[mf] == true[mf]))
-        for d in CONDS + ["none"]:
-            add(f"detected as {d}", "share", mean(det[mf] == d))
+        for version, sfx in (("1 first version", "_v1"), ("2 connectivity checks ignored, one-host vpn", "_v2")):
+            add(f"condition detector {version}: each window on its own", "accuracy", mean(sig["detected_raw" + sfx].to_numpy()[mf] == true[mf]))
+            add(f"condition detector {version}: switches after {CONFIRM} equal windows", "accuracy", mean(sig["detected" + sfx].to_numpy()[mf] == true[mf]))
+        add(f"condition detector 3 final (2 + keeps the last mode when there is no signal): switches after {CONFIRM} equal windows", "accuracy", mean(det[mf] == true[mf]))
+        for d in CONDS + ["detecting"]:
+            add(f"shown as {d}", "share", mean(det[mf] == d))
+        add("window with no signal (final detector keeps the last mode)", "share", mean(raw[mf] == "hold"))
         add("within the first 60 s (ML only)", "share", mean(~full[m]))
         for name, hit in (("plain DNS answers (port 53)", sig["dns_answers"] > 0),
                           ("plain DNS answers, connectivity checks ignored", sig["dns_answers_real"] > 0),
@@ -446,7 +461,7 @@ def part_auto(df, sig, ml, seeds, kind):
             ma = mf & ((label == app) if app != "all apps" else True)
             add(f"one host has >= 90% of bytes: {app}", "share", mean(one_host[ma]))
             add(f"one-host vpn rule fires (that host has no app name): {app}", "share", mean((one_host & unnamed)[ma]))
-    for version, col in (("", "detected"), (", first version", "detected_v1")):
+    for version, col in ((", final", "detected"), (", version 2", "detected_v2"), (", first version", "detected_v1")):
         det_t = condition_detection_time(df, sig, col)
         for cond in CONDS + ["all"]:
             d = det_t if cond == "all" else det_t[det_t["condition"] == cond]
@@ -544,15 +559,18 @@ def write_report(out, df, agg, params, args, timings):
                "### Condition detector (only for showing the mode)", "",
                f"Detected from the traffic only (never the file name), over the last {SPAN_S:.0f} s up to the end of each window, "
                f"re-checked every window; the shown condition only switches after the same result in {CONFIRM} windows in a row.", "",
-               "- First version: plain if any plain DNS answer on port 53, else doh/dot if SNI names or port 853 traffic, else vpn.",
-               "- Improved: plain if a port-53 answer other than a connectivity check ("
+               "1. First version: plain if any plain DNS answer on port 53, else doh/dot if SNI names or port 853 traffic, else vpn.",
+               "2. Plain only if a port-53 answer other than a connectivity check ("
                + ", ".join(CONNECTIVITY_NAMES) + f", and names under them); else vpn if at least {ONE_HOST:.0%} of the bytes go to one host "
-               "that has no app name in the DNS/SNI names seen so far; else doh/dot if SNI names or port 853 traffic; else vpn.", "",
+               "that has no app name in the DNS/SNI names seen so far; else doh/dot if SNI names or port 853 traffic; else vpn.",
+               f"3. Final (frozen): as 2, but a window with no signal (none of those DNS answers, no SNI names, no port 853, and under "
+               f"{LITTLE_BYTES // 1000} KB in the last 60 s) keeps the mode shown before. \"detecting\" is shown only before the first decision.", "",
+               "**The detector rules were designed on this same data, so its accuracy is optimistic.**", "",
                f"Accuracy over the windows after the first {SPAN_S:.0f} s, per true condition (column):", "",
                table(starts("condition detector"), "method"),
-               "Confusion of the improved detector with the switching rule: share of each true condition's windows (column) shown as each condition "
-               "(\"none\" = not confirmed yet):", "",
-               table(starts("detected as"), "method", "share"),
+               "Confusion of the final detector: share of each true condition's windows (column) shown as each mode, "
+               "and the share of windows with no signal:", "",
+               table(starts(("shown as", "window with no signal")), "method", "share"),
                "Seconds from the start of the recording until the shown condition is first right, over sessions, "
                "and the share of sessions where it is right at least once:", "",
                table(starts("time to detect"), "method", "seconds"), table(starts("sessions where"), "method", "share"),
