@@ -28,6 +28,7 @@ from netscreen import APPS, WINDOW_S, window_features  # noqa: E402  (same featu
 OFFLINE_AFTER_S = 300   # a phone with no packets for this long is shown as offline and its clock stops
 HISTORY = 360           # windows kept per phone for the timeline (one hour)
 SMOOTH = 3              # the headline label is the most common of the last few windows
+WAVE_S = 120            # seconds of per-second traffic sent to the page (the "shape" chart)
 MULTICAST = ("224.", "239.", "255.")
 PACKET_COLUMNS = ["t", "len", "down", "proto", "remote", "rport", "lport"]
 
@@ -72,6 +73,7 @@ class Phone:
         self.history = collections.deque(maxlen=HISTORY)
         self.seconds = collections.Counter()
         self.alerts = {}
+        self.persec = {}   # whole second -> [bytes down, bytes up], for the live traffic shape
 
     def online(self, now):
         return now - self.last_seen < OFFLINE_AFTER_S
@@ -119,6 +121,14 @@ class Engine:
             p.rows = []
         p.last_seen = ts
         p.rows.append(row)
+        sec = int(ts)
+        bucket = p.persec.get(sec)
+        if bucket is None:
+            bucket = p.persec[sec] = [0, 0]
+            if len(p.persec) > WAVE_S + 30:  # keep only the last couple of minutes
+                for old in [s for s in p.persec if s < sec - WAVE_S]:
+                    del p.persec[old]
+        bucket[0 if row[2] else 1] += row[1]
 
     # ------------------------------------------------------------- windowing
 
@@ -200,6 +210,8 @@ class Engine:
                 recent = [h["app"] for h in hist[-SMOOTH:] if h["app"]]
                 current = collections.Counter(recent).most_common(1)[0][0] if recent else None
                 last = hist[-1] if hist else None
+                end = int(now)
+                wave = [p.persec.get(s, (0, 0)) for s in range(end - WAVE_S + 1, end + 1)]
                 phones.append({
                     "ip": p.ip,
                     "name": p.name,
@@ -210,6 +222,8 @@ class Engine:
                     "alerts": [{"app": a, "at": t} for a, t in p.alerts.items()],
                     "timeline": hist[-timeline:],
                     "windows": len(hist),
+                    # bytes per second, oldest first, ending at the stream clock
+                    "wave": {"end": end, "down": [w[0] for w in wave], "up": [w[1] for w in wave]},
                 })
             return {
                 "clock": now,

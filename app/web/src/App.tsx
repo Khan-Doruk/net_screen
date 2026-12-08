@@ -1,52 +1,37 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, type Ifaces, type State } from "./api";
-import { APP_META, UNLABELED } from "./apps";
-import { EmptyState } from "./components/EmptyState";
+import { api, type State } from "./api";
 import { Header } from "./components/Header";
 import { LimitsDialog } from "./components/LimitsDialog";
-import { Notices } from "./components/Notices";
-import { PhoneCard } from "./components/PhoneCard";
+import { LimitAlarm } from "./components/Notices";
+import { PauseScreen } from "./components/PauseScreen";
+import { PhoneRow } from "./components/PhoneRow";
 import { ReplayDialog } from "./components/ReplayDialog";
-import { Stats } from "./components/Stats";
+import { StartScreen } from "./components/StartScreen";
 
-function useTheme() {
-  // dark by default; the light theme is there for a bright room or a washed-out projector
-  const [dark, setDark] = useState(() => localStorage.getItem("netscreen-theme") !== "light");
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
-    document.documentElement.style.colorScheme = dark ? "dark" : "light";
-    localStorage.setItem("netscreen-theme", dark ? "dark" : "light");
-  }, [dark]);
-  return [dark, () => setDark((d) => !d)] as const;
-}
+const HOTSPOT_CHECK_MS = 3000;
 
-function Legend({ apps }: { apps: string[] }) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-zinc-600 dark:text-zinc-400">
-      {[...apps.map((a) => APP_META[a] ?? { ...UNLABELED, label: a }), UNLABELED].map((m) => (
-        <span key={m.label} className="flex items-center gap-1.5">
-          <span className="size-3 rounded-[4px]" style={{ background: m.color, opacity: m === UNLABELED ? 0.45 : 1 }} />
-          {m.label}
-        </span>
-      ))}
-    </div>
-  );
-}
-
+/**
+ * "start": one Start monitoring button and nothing else.
+ * "live": NetScreen watches the hotspot by itself, capturing as soon as the hotspot is on and
+ *   showing the pause sign while it is off.
+ * "demo": a recording plays, and its result stays on screen until "Back to live".
+ */
 export default function App() {
-  const [dark, toggleTheme] = useTheme();
   const [state, setState] = useState<State | null>(null);
+  const stateRef = useRef<State | null>(null);
   const [lost, setLost] = useState(false);
-  const [ifaces, setIfaces] = useState<Ifaces | null>(null);
+  const [mode, setMode] = useState<"start" | "live" | "demo" | null>(null);
+  const [pause, setPause] = useState<{ title: string; detail: string }>({ title: "Starting", detail: "Looking for the hotspot…" });
   const [dialog, setDialog] = useState<"replay" | "limits" | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const failures = useRef(0);
+  const starting = useRef(false);
 
   const refresh = useCallback(async () => {
     try {
       const s = await api.state();
       failures.current = 0;
+      stateRef.current = s;
       setLost(false);
       setState(s);
     } catch {
@@ -54,112 +39,172 @@ export default function App() {
     }
   }, []);
 
-  const loadIfaces = useCallback(() => {
-    api
-      .interfaces()
-      .then(setIfaces)
-      .catch((e) => setIfaces({ interfaces: [], hotspot: null, error: String(e.message ?? e) }));
-  }, []);
-
   useEffect(() => {
     refresh();
-    loadIfaces();
     const id = setInterval(refresh, 1000);
     return () => clearInterval(id);
-  }, [refresh, loadIfaces]);
+  }, [refresh]);
 
-  const act = useCallback(
+  // the start screen comes first, unless something was already started (command line, or a reload)
+  useEffect(() => {
+    if (!state || mode !== null) return;
+    const src = state.source;
+    setMode(src?.kind === "replay" ? "demo" : src?.kind === "live" && src.running ? "live" : "start");
+  }, [state, mode]);
+
+  // live mode: start on the hotspot whenever it is there and nothing is capturing yet
+  useEffect(() => {
+    if (mode !== "live") return;
+    let cancelled = false;
+    const tick = async () => {
+      const src = stateRef.current?.source;
+      if ((src?.kind === "live" && src.running) || starting.current) return;
+      try {
+        const r = await api.interfaces();
+        if (cancelled) return;
+        if (r.error) return setPause({ title: "Cannot capture", detail: r.error });
+        if (!r.hotspot)
+          return setPause({
+            title: "Hotspot is off",
+            detail: "Turn on Mobile hotspot in Windows Settings. NetScreen continues by itself as soon as it is on.",
+          });
+        starting.current = true;
+        setPause({ title: "Starting", detail: "Hotspot found, starting capture…" });
+        await api.live(null);
+      } catch (e) {
+        if (!cancelled) setPause({ title: "Cannot capture", detail: String((e as Error).message ?? e) });
+      } finally {
+        starting.current = false;
+        refresh();
+      }
+    };
+    tick();
+    const id = setInterval(tick, HOTSPOT_CHECK_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(id);
+    };
+  }, [mode, refresh]);
+
+  // short messages disappear by themselves
+  useEffect(() => {
+    if (!notice) return;
+    const id = setTimeout(() => setNotice(null), 6000);
+    return () => clearTimeout(id);
+  }, [notice]);
+
+  const run = useCallback(
     async (fn: () => Promise<unknown>) => {
-      setBusy(true);
-      setActionError(null);
       try {
         await fn();
       } catch (e) {
-        setActionError(String((e as Error).message ?? e));
+        setNotice(String((e as Error).message ?? e));
         throw e;
       } finally {
-        setBusy(false);
         refresh();
       }
     },
     [refresh],
   );
-  const quiet = (p: Promise<unknown>) => p.catch(() => {});
 
-  const phones = state?.phones ?? [];
+  const backToLive = async () => {
+    await api.stop().catch(() => {});
+    setMode("live");
+  };
 
-  return (
-    <div className="min-h-screen">
-      <Header
-        source={state?.source ?? null}
-        ifaces={ifaces}
-        dark={dark}
-        busy={busy}
-        onToggleTheme={toggleTheme}
-        onStart={(iface) => quiet(act(() => api.live(iface)))}
-        onStop={() => quiet(act(api.stop))}
-        onRefreshIfaces={loadIfaces}
-        onOpenReplay={() => setDialog("replay")}
-        onOpenLimits={() => setDialog("limits")}
-      />
+  const src = state?.source;
+  const liveRunning = src?.kind === "live" && src.running;
+  const showPause = mode === "live" && !liveRunning;
 
-      <main className="mx-auto max-w-[1600px] space-y-6 px-6 py-6">
-        <Notices
-          state={state}
-          lost={lost}
-          actionError={actionError}
-          onClearActionError={() => setActionError(null)}
-          onOpenLimits={() => setDialog("limits")}
-        />
-
-        {state && phones.length > 0 && <Stats state={state} />}
-
-        {state && phones.length > 0 && (
-          <section className="space-y-4">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <h2 className="text-xl font-bold tracking-tight">Phones</h2>
-              <Legend apps={state.apps} />
-            </div>
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2 2xl:grid-cols-3">
-              {phones.map((p) => (
-                <PhoneCard
-                  key={p.ip}
-                  phone={p}
-                  state={state}
-                  onRename={(name) => quiet(act(() => api.rename(p.ip, name || p.ip)))}
-                />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {state && phones.length === 0 && (
-          <EmptyState
-            source={state.source}
-            ifaces={ifaces}
-            onStart={() => quiet(act(() => api.live(null)))}
-            onRefresh={loadIfaces}
-            onOpenReplay={() => setDialog("replay")}
-          />
-        )}
-
-        <footer className="pt-4 text-center text-xs text-zinc-400">
-          Runs only on this computer (127.0.0.1). Packet contents are never read, only their size and timing.
-        </footer>
-      </main>
-
+  const dialogs = (
+    <>
       {dialog === "replay" && (
-        <ReplayDialog onClose={() => setDialog(null)} onStart={(path, speed) => act(() => api.replay(path, speed))} />
+        <ReplayDialog
+          onClose={() => setDialog(null)}
+          onStart={async (path, speed) => {
+            await run(() => api.replay(path, speed));
+            setMode("demo");
+          }}
+        />
       )}
       {dialog === "limits" && state && (
         <LimitsDialog
           apps={state.apps}
           limits={state.limits}
           onClose={() => setDialog(null)}
-          onSave={(l) => act(() => api.limits(l))}
-          onResetClocks={() => act(api.resetClocks)}
+          onSave={(l) => run(() => api.limits(l))}
+          onResetClocks={() => run(api.resetClocks)}
         />
       )}
+    </>
+  );
+
+  if (lost) {
+    return (
+      <PauseScreen
+        title="NetScreen is not running"
+        detail="Start NetScreen again. This page reconnects by itself."
+        onDemo={() => setDialog("replay")}
+      />
+    );
+  }
+  if (!state || mode === null) return null;
+  if (mode === "start") {
+    return (
+      <>
+        <StartScreen onStart={() => setMode("live")} onDemo={() => setDialog("replay")} />
+        {dialogs}
+      </>
+    );
+  }
+  if (showPause) {
+    return (
+      <>
+        <PauseScreen title={pause.title} detail={pause.detail} onDemo={() => setDialog("replay")} />
+        {dialogs}
+      </>
+    );
+  }
+
+  const phones = state.phones;
+  const modelNote = !state.model
+    ? "No model loaded: traffic is shown without app names."
+    : state.model.trained_on && /dummy/i.test(state.model.trained_on)
+      ? "Test model: app names are random."
+      : null;
+
+  return (
+    <div className="min-h-screen">
+      <Header
+        state={state}
+        demo={mode === "demo"}
+        onBackToLive={backToLive}
+        onOpenReplay={() => setDialog("replay")}
+        onOpenLimits={() => setDialog("limits")}
+      />
+      <LimitAlarm state={state} />
+
+      <main className="mx-auto max-w-[1680px] space-y-6 px-8 pb-20 pt-8">
+        {phones.map((p) => (
+          <PhoneRow key={p.ip} phone={p} state={state} onRename={(name) => run(() => api.rename(p.ip, name || p.ip)).catch(() => {})} />
+        ))}
+        {phones.length === 0 && (
+          <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
+            <div className="glow-text text-3xl font-extrabold text-accent">Waiting for phones</div>
+            <p className="mt-3 text-lg text-muted">
+              {mode === "live" ? "Connect a phone to the hotspot and open any app." : "The recording is starting."}
+            </p>
+          </div>
+        )}
+      </main>
+
+      {(notice || modelNote) && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 text-center text-sm">
+          {notice && <div className="rounded-md bg-raised px-4 py-2 text-ink ring-1 ring-alarm">{notice}</div>}
+          {!notice && modelNote && <div className="text-faint">{modelNote}</div>}
+        </div>
+      )}
+      {dialogs}
     </div>
   );
 }

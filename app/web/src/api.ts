@@ -19,6 +19,8 @@ export interface Phone {
   alerts: { app: string; at: number }[];
   timeline: Win[];
   windows: number;
+  /** bytes per second for the last two minutes, oldest first; `end` is the last second */
+  wave: { end: number; down: number[]; up: number[] };
 }
 
 export interface Source {

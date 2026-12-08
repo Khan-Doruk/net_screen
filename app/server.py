@@ -112,6 +112,10 @@ class App:
         if self.source is not None:
             self.source.stop()
             self.source.join(timeout=3)
+            # stopping a demo leaves it: its phones go away and a reload does not bring it back
+            if isinstance(self.source, ReplaySource):
+                self.engine.reset()
+                self.source = None
 
     def state(self):
         s = self.engine.state()

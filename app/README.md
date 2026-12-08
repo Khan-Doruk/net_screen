@@ -38,7 +38,7 @@ python app\netscreen_app.py
 ```
 
 The dashboard opens in the browser at <http://127.0.0.1:8765/>. Press **Start monitoring** to
-watch the hotspot, or **Demo replay** to play a saved recording.
+watch the hotspot, or **Play a demo recording instead** to play a saved recording.
 
 | Option | What it does |
 |---|---|
@@ -63,10 +63,11 @@ python app\netscreen_app.py --replay data\raw\tiktok__plain__doruk-samsung__2026
 1. Turn on **Settings > Network & internet > Mobile hotspot**.
 2. Connect the phones to the hotspot.
 3. Press **Start monitoring**. The hotspot adapter (the one with address `192.168.137.1`) is
-   found automatically. To capture on another adapter, use the arrow next to the button.
+   found automatically. To capture on another adapter, start the app with `--iface`.
 
-Windows turns Mobile hotspot off by itself when no device has been connected for a while.
-The start page shows whether the hotspot is found right now.
+While the hotspot is off the page shows a pause sign ("Hotspot is off") instead of the
+dashboard. It checks again every 3 seconds and starts capturing by itself once the hotspot is
+on. Windows turns Mobile hotspot off by itself when no device has been connected for a while.
 
 Administrator rights are not needed, as long as Npcap was installed without the
 "Restrict Npcap driver's access to Administrators only" option. If it was, run the app from
@@ -77,22 +78,27 @@ offline and its clock stops.
 
 ## The dashboard
 
-- **Top bar**: what is running now (live capture, demo replay, or nothing), **Start monitoring** /
-  **Stop**, **Demo replay**, **Limits**, and the light/dark switch (dark is the default).
-- **Start page** (no phones yet): the three steps to get going, with a live check that the
-  hotspot is on.
-- **Summary**: phones online, total screen time, most used app, number of limit alerts.
-- **Phone cards**: the app in use now with the model's confidence, the traffic of the last
-  10 seconds, a chart of the last 10 minutes (one bar per 10-second window: color = app,
-  height = traffic; hover a bar for details) and the time per app against its limit. Click the
-  name to rename a phone.
-- **Demo replay** dialog: pick a recording (names like `youtube__plain__doruk-samsung__...` are
-  shown as app, phone, condition and date) and a speed: 1×, 5×, 20× or as fast as possible.
+One dark theme only: black background, Matrix green interface, one fixed color per app
+(YouTube red, TikTok blue, Instagram pink, Messaging indigo, Gaming amber, Idle grey).
+
+- **Start screen** (first launch): the NetScreen logo and **Start monitoring**.
+- **Pause screen**: shown instead of the dashboard when the hotspot is off ("Hotspot is off"),
+  when capture cannot start ("Cannot capture"), or when the page loses the app ("NetScreen is
+  not running"). It goes away by itself once the cause is gone.
+- **Top bar**: the logo, one phone icon per phone (green = online, red = over a limit, dim =
+  offline; click to jump to it), the total time today, **Limits** and **Demo**. During a demo it
+  names the recording and offers **Back to live**.
+- **Phone rows**: the phone's name (click to rename), the logo of the app in use now, and the
+  traffic of the last two minutes, one bar per second (download above the line, upload below,
+  colored by the app its 10-second window was labeled as). Below, the time per app for the apps
+  this phone has used, each keyed by its logo, against its limit.
+- **Demo** dialog: pick a recording (names like `youtube__plain__doruk-samsung__...` are shown as
+  app, phone, condition and date) and a speed: 1×, 5×, 20× or instant. Leaving the demo clears
+  its phones.
 - **Limits** dialog: minutes per app for every phone, with presets. When a phone passes a limit,
-  a red banner names the phone and the app. **Reset all timers** sets every phone's times back
-  to zero.
-- Warnings appear at the top when no model is loaded, when capture stops with an error, or when
-  the page loses its connection to the app.
+  a red bar names the phone and the app. **Reset app times** sets every phone's times back to
+  zero.
+- A note at the bottom says when no model is loaded.
 
 Limits and phone names are saved in `%APPDATA%\NetScreen\settings.json`
 (`~/.config/NetScreen/settings.json` on Linux/macOS).
