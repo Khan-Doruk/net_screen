@@ -55,7 +55,7 @@ The first run reads every capture and takes a while; per-capture results are cac
 | b. tuning | nested CV for the Random Forest (inner 3-fold grouped CV, small grid) |
 | c. models | XGBoost next to the Random Forest |
 | d. smoothing | majority vote over the last 3 or 6 windows, and the time until the right app is shown |
-| e. category | video / messaging / gaming / idle accuracy |
+| e. category | video / messaging / gaming / idle accuracy, and "social" accuracy (tiktok + instagram as one class), for the models, DNS, SNI and Auto rule B |
 | f. crossphone | leave-one-phone-out |
 | g. auto | detects plain / doh / vpn from the traffic and picks DNS, SNI or ML per window |
 
