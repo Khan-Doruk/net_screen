@@ -128,10 +128,13 @@ def main():
         url = f"http://127.0.0.1:{server.server_address[1]}/"
         print(f"Port {args.port} is taken; using {url}")
 
-    if args.replay:
-        app.start_replay(args.replay, args.speed)
-    elif args.live or args.iface:
-        app.start_live(args.iface)
+    try:
+        if args.replay:
+            app.start_replay(args.replay, args.speed)
+        elif args.live or args.iface:
+            app.start_live(args.iface)
+    except Exception as e:  # e.g. no hotspot yet: open anyway, Start in the window tries again
+        print(f"Could not start: {e}")
 
     print(f"NetScreen is running at {url}")
     threading.Thread(target=server.serve_forever, daemon=True).start()
